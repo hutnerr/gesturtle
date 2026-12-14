@@ -92,9 +92,12 @@ public class GalleryView extends StackPane implements Refreshable {
     /** True while setMode swaps the slider's range, so the clamping it does along the way isn't taken as a resize. */
     private boolean syncingSlider;
     private TableColumn<ImageRecord, ImageRecord> thumbCol;
+    private final java.util.function.Consumer<Filter> onPractice;
 
-    public GalleryView(LibraryService library) {
+    /** onPractice opens Practice setup with the given filter as the source (the header's "Practice" button). */
+    public GalleryView(LibraryService library, java.util.function.Consumer<Filter> onPractice) {
         this.library = library;
+        this.onPractice = onPractice;
         getStyleClass().add("gallery-view");
 
         filterBar = new FilterBar(library);
@@ -143,7 +146,9 @@ public class GalleryView extends StackPane implements Refreshable {
         HBox sizeBox = new HBox(8, smallIcon, sizeSlider, bigIcon);
         sizeBox.setAlignment(javafx.geometry.Pos.CENTER);
         sizeBox.getStyleClass().add("tile-size-control");
-        page.setActions(AppButton.icon("refresh", "Refresh (F5)", this::runQuery), modeChoice);
+        AppButton practice = AppButton.primary("Practice", () -> this.onPractice.accept(currentFilter)).icon("brush");
+        practice.setTooltip(new javafx.scene.control.Tooltip("Set up a practice session with the images shown here"));
+        page.setActions(AppButton.icon("refresh", "Refresh (F5)", this::runQuery), modeChoice, practice);
 
         selectionLabel.getStyleClass().add("muted-label");
         selectionLabel.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);

@@ -152,6 +152,10 @@ public class GesturtleApp extends Application {
             practice.get().showSetupWithPlaylist(playlistId);
             shell.show("practice");
         };
+        Consumer<com.gesturtle.filter.Filter> practiceFilter = filter -> {
+            practice.get().showSetupWithFilter(filter);
+            shell.show("practice");
+        };
         Consumer<Integer> editPreset = presetId -> {
             practice.get().showSetupForEdit(presetId, library.presets().loadSpec(presetId));
             shell.show("practice");
@@ -168,7 +172,7 @@ public class GesturtleApp extends Application {
         HomeView homeView = new HomeView(library, startSession, editPreset, resumeSession, showInGallery, openPlaylist);
 
         shell.registerView("home", "Home", "home", () -> homeView);
-        shell.registerView("gallery", "Gallery", "gallery", () -> new GalleryView(library));
+        shell.registerView("gallery", "Gallery", "gallery", () -> new GalleryView(library, practiceFilter));
         shell.registerView("import", "Import", "import", () -> new ImportView(library, configStore, config));
         shell.registerView("tags", "Tags", "tag", () -> new TagManagerView(library));
         shell.registerView("playlists", "Playlists", "queue", () -> new PlaylistView(library, startPracticeWithPlaylist));

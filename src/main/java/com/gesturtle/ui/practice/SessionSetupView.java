@@ -291,6 +291,12 @@ public class SessionSetupView extends Page {
         }, err -> Dialogs.error("Could not load preset", err.getMessage()));
     }
 
+    /** Makes these conditions the source, e.g. the Gallery's current filter. */
+    public void loadFilter(Filter filter) {
+        sourceChoice.setValue(SourceKind.FILTER);
+        filterBar.loadFilter(filter);
+    }
+
     /** What Reset runs; the container swaps in a fresh setup view, which also leaves preset editing. */
     public void setOnReset(Runnable onReset) {
         this.onReset = onReset;

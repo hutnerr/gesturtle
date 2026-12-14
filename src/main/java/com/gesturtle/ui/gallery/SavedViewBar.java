@@ -3,6 +3,7 @@ package com.gesturtle.ui.gallery;
 import com.gesturtle.ui.common.Motion;
 import com.gesturtle.filter.Filter;
 import com.gesturtle.filter.FilterCodec;
+import com.gesturtle.filter.FilterNormalizer;
 import com.gesturtle.library.LibraryService;
 import com.gesturtle.model.SavedView;
 import com.gesturtle.ui.common.AsyncTask;
@@ -26,9 +27,17 @@ import java.util.Optional;
  * One view can be the default, which the Gallery opens on; "All images"
  * stays in the list either way. The built-in views (SavedView.BUILT_INS)
  * sit under it unless Settings turns them off.
+ *
+ * The box names whatever the filter now is, not just what was last picked:
+ * clearing the conditions shows All images, and a filter that happens to equal
+ * a saved view shows that view. A filter that matches none shows Custom, unless
+ * it started from a view, which then stays named (marked modified) so Update
+ * still knows which view to save into.
  */
 public class SavedViewBar extends HBox {
     private static final String ALL_IMAGES = "All images";
+    /** Shown, not listed: the box's value while the filter matches no view. */
+    private static final String CUSTOM = "Custom";
     /** Library setting: the default view's id, or blank for All images. */
     private static final String DEFAULT_VIEW_KEY = "gallery_default_view";
 
@@ -50,6 +59,10 @@ public class SavedViewBar extends HBox {
     /** The selected view's filter as the filter bar rebuilt it, so "modified" isn't fooled by normalization. */
     private String baseline;
     private boolean suppressLoad;
+    /** The filter matches no view and didn't come from one; the box shows CUSTOM. */
+    private boolean custom;
+    /** True while a view's own filter is going into the filter bar, so its change isn't matched against other views. */
+    private boolean loading;
 
     public SavedViewBar(LibraryService library, FilterBar filterBar) {
         this.library = library;
@@ -71,7 +84,7 @@ public class SavedViewBar extends HBox {
             }
         });
         choice.getSelectionModel().selectedItemProperty().addListener((o, was, name) -> {
-            if (!suppressLoad && name != null) load(name);
+            if (!suppressLoad && name != null && !CUSTOM.equals(name)) load(name);
         });
         modifiedLabel.getStyleClass().add("hint-label");
         defaultLabel.getStyleClass().add("hint-label");
@@ -90,27 +103,66 @@ public class SavedViewBar extends HBox {
     }
 
     /**
-     * Shows a filter that isn't a saved view (Home's "Show in Gallery"), under All images so no view looks
-     * modified. Queued behind the DB thread so it lands after any view-list reload already on its way (the one
+     * Shows a filter that isn't a saved view (Home's "Show in Gallery"), named after the view it matches, or
+     * Custom, rather than as an edit of whichever view was open. Queued behind the DB thread so it lands after any view-list reload already on its way (the one
      * a newly built Gallery starts, or the one showing the Gallery starts), which would otherwise put the
      * previous view's name back over it.
      */
     public void showFilter(Filter filter) {
         AsyncTask.runDb(() -> null, ignored -> {
-            suppressLoad = true;
-            choice.getSelectionModel().select(ALL_IMAGES);
-            suppressLoad = false;
+            select(ALL_IMAGES);
+            loading = true;
             filterBar.loadFilter(filter);
-            baseline = FilterCodec.encode(filterBar.buildFilter());
+            loading = false;
             syncButtons();
         }, err -> { });
     }
 
     /** Call with every filter change, so the modified marker and Update button stay current. */
     public void filterChanged(Filter filter) {
+        if (!loading) nameFilter(filter);
         boolean modified = selected().isPresent() && !FilterCodec.encode(filter).equals(baseline);
         Motion.setShown(modifiedLabel, modified);
         Motion.setShown(updateButton, modified && !isBuiltIn(selected()));
+    }
+
+    /**
+     * Points the box at what the filter now is (see the class comment). A view edited away from its own
+     * filter keeps its name unless the edit lands on All images or on another view.
+     */
+    private void nameFilter(Filter filter) {
+        String encoded = FilterCodec.encode(filter);
+        Optional<SavedView> current = selected();
+        if (current.isPresent() ? encoded.equals(baseline) : !custom && filter instanceof Filter.All) return;
+        String match = filter instanceof Filter.All ? ALL_IMAGES : matchingView(filter).map(SavedView::name).orElse(null);
+        if (match != null) {
+            select(match);
+            baseline = encoded;
+        } else if (current.isEmpty() && !custom) {
+            suppressLoad = true;
+            choice.setValue(CUSTOM);
+            suppressLoad = false;
+            custom = true;
+        } else {
+            return;
+        }
+        syncViewButtons();
+    }
+
+    /** The first view whose filter means the same as this one, compared in the condition builder's shape. */
+    private Optional<SavedView> matchingView(Filter filter) {
+        String encoded = FilterCodec.encode(FilterNormalizer.normalize(filter));
+        return allViews().stream()
+                .filter(v -> FilterCodec.encode(FilterNormalizer.normalize(v.filter())).equals(encoded))
+                .findFirst();
+    }
+
+    /** Selects a listed name without loading its filter. */
+    private void select(String name) {
+        custom = false;
+        suppressLoad = true;
+        choice.getSelectionModel().select(name);
+        suppressLoad = false;
     }
 
     /** A row in the open list: the view's name, and "Default" after the one the Gallery opens on. */
@@ -150,6 +202,7 @@ public class SavedViewBar extends HBox {
     }
 
     private Optional<SavedView> selected() {
+        if (custom) return Optional.empty();
         String name = choice.getValue();
         return allViews().stream().filter(v -> v.name().equals(name)).findFirst();
     }
@@ -165,8 +218,11 @@ public class SavedViewBar extends HBox {
     }
 
     private void load(String name) {
+        custom = false;
         Filter filter = selected().map(SavedView::filter).orElse(new Filter.All());
+        loading = true;
         filterBar.loadFilter(filter);
+        loading = false;
         baseline = FilterCodec.encode(filterBar.buildFilter());
         syncButtons();
     }
@@ -196,6 +252,7 @@ public class SavedViewBar extends HBox {
                 name = allViews().stream().filter(v -> defaultViewId != null && v.id() == defaultViewId)
                         .map(SavedView::name).findFirst().orElse(null);
             }
+            custom = false;
             suppressLoad = true;
             List<String> names = new java.util.ArrayList<>(List.of(ALL_IMAGES));
             allViews().forEach(v -> {
@@ -217,13 +274,18 @@ public class SavedViewBar extends HBox {
     }
 
     private void syncButtons() {
+        syncViewButtons();
+        filterChanged(filterBar.buildFilter());
+    }
+
+    /** The buttons that depend only on which view is selected, not on the filter. */
+    private void syncViewButtons() {
         boolean hasView = selected().isPresent() && !isBuiltIn(selected());
         boolean isDefault = Objects.equals(selected().map(SavedView::id).orElse(null), defaultViewId);
         Motion.setShown(renameButton, hasView);
         Motion.setShown(deleteButton, hasView);
         Motion.setShown(defaultLabel, selected().isPresent() && isDefault);
-        Motion.setShown(defaultButton, !isDefault);
-        filterChanged(filterBar.buildFilter());
+        Motion.setShown(defaultButton, !isDefault && !custom);
     }
 
     /** Makes the selected view (or All images) the one the Gallery opens on. */
