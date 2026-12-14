@@ -1,3 +1,8 @@
+# What's new in 1.1.1
+
+- **Fixed a stale playlist checkbox in edit mode**: after adding an image to a playlist and moving on, a tick could linger on the next images.
+- **New typeface**: the interface now uses JetBrains Mono.
+
 # What's new in 1.1.0
 
 - **Gallery edit mode**: switch the image viewer to Edit (or press M) to tag images and add them to playlists one after another.

@@ -55,7 +55,7 @@
     -tag-purple:          #8f3f71;
     -tag-gray:            #7c6f64;
 
-    -fx-font-family: "Inter", "Segoe UI", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    -fx-font-family: "JetBrains Mono", monospace;
     -fx-font-size: 16px;
     -fx-text-fill: -text-primary;
     -fx-background-color: -bg-app;
@@ -446,8 +446,8 @@
     -fx-border-color: -accent;
     -fx-text-fill: -accent-contrast;
     -fx-font-weight: 600;
-    /* JavaFX registers Inter SemiBold as its own family and never picks it for weight 600, so name it outright. */
-    -fx-font-family: "Inter SemiBold", "Inter", "Segoe UI", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    /* JavaFX registers JetBrains Mono SemiBold as its own family and never picks it for weight 600, so name it outright. */
+    -fx-font-family: "JetBrains Mono SemiBold", "JetBrains Mono", monospace;
 }
 
 .btn-primary:hover, .dialog-pane .button:default:hover {
@@ -1024,7 +1024,7 @@
 
 .dialog-pane {
     -fx-background-color: -bg-surface;
-    -fx-font-family: "Inter", "Segoe UI", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    -fx-font-family: "JetBrains Mono", monospace;
     -fx-font-size: 16px;
     -fx-padding: 8 8 4 8;
 }

@@ -23,7 +23,8 @@ public final class Theme {
 
     /** Bundled so the UI looks the same on every OS, instead of falling back to whatever sans-serif is installed. */
     private static final String[] FONTS = {
-            "/fonts/Inter-Regular.ttf", "/fonts/Inter-Medium.ttf", "/fonts/Inter-SemiBold.ttf", "/fonts/Inter-Bold.ttf"};
+            "/fonts/JetBrainsMono-Regular.ttf", "/fonts/JetBrainsMono-Medium.ttf",
+            "/fonts/JetBrainsMono-SemiBold.ttf", "/fonts/JetBrainsMono-Bold.ttf"};
 
     /**
      * On Windows, text renders with LCD (ClearType-style) smoothing instead of
@@ -45,7 +46,7 @@ public final class Theme {
     private Theme() {
     }
 
-    /** Registers the bundled Inter weights with JavaFX; style.css then refers to them by family name. */
+    /** Registers the bundled JetBrains Mono weights with JavaFX; style.css then refers to them by family name. */
     private static void loadFonts() {
         if (fontsLoaded) return;
         fontsLoaded = true;

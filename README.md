@@ -99,7 +99,7 @@ The project is licensed under the [GNU General Public License v3.0](LICENSE). Th
 
 - **["UI SFX Vol.1 - Lite"](https://inaruna3565.itch.io/ui-sfx-vol-1-lite)** by inaruna3565 - Royalty-free, may be shipped inside the app but not redistributed as files
 - **[Gruvbox](https://github.com/morhetz/gruvbox)** by Pavel Pertsev - MIT
-- **[Inter](https://rsms.me/inter/)** by Rasmus Andersson - SIL Open Font License
+- **[JetBrains Mono](https://www.jetbrains.com/lp/mono/)** by JetBrains - SIL Open Font License
 - **Icons** from [SVG Repo](https://www.svgrepo.com), [Lucide](https://lucide.dev) (ISC), [Material Icons](https://fonts.google.com/icons) by Google (Apache 2.0), and 16pxls by Paul Mackenzie (CC BY-SA 4.0)
 - **Screenshot artwork and the example library** are public domain works by Degas, Seurat, Sargent, Hokusai, Hiroshige, Audubon, and others, from the open access collections of [The Metropolitan Museum of Art](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) and [The Art Institute of Chicago](https://www.artic.edu/open-access/open-access-images) (CC0)
 
