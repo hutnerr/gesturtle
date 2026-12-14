@@ -49,6 +49,16 @@ public class Shell extends BorderPane {
         setLeft(visible ? nav : null);
     }
 
+    /** Applies a saved collapsed/expanded state without animating, e.g. at startup. */
+    public void setNavCollapsed(boolean collapsed) {
+        nav.setCollapsed(collapsed, false);
+    }
+
+    /** Called with the new state whenever the user collapses or expands the sidebar, so it can be saved. */
+    public void setOnNavCollapsedChanged(java.util.function.Consumer<Boolean> listener) {
+        nav.setOnCollapsedChanged(listener);
+    }
+
     public void registerView(String key, String label, String icon, Supplier<Region> factory) {
         factories.put(key, factory);
         nav.addItem(key, label, icon, this::show);

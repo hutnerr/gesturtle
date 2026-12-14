@@ -131,6 +131,11 @@ public class GesturtleApp extends Application {
     private void showLibrary(Stage stage, Scene scene, boolean freshLibrary) {
         Shell shell = new Shell();
         this.shell = shell;
+        shell.setNavCollapsed(config.navCollapsed);
+        shell.setOnNavCollapsedChanged(collapsed -> {
+            config.navCollapsed = collapsed;
+            configStore.save(config);
+        });
         // Built on first use, not up front: the setup form is a third of a second of work that shouldn't
         // hold up the window. prebuildAll() below builds it right after, along with the other views.
         PracticeContainerView[] practiceView = new PracticeContainerView[1];

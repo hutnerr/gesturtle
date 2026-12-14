@@ -2,6 +2,8 @@
 
 - **Fixed a stale playlist checkbox in edit mode**: after adding an image to a playlist and moving on, a tick could linger on the next images.
 - **New typeface**: the interface now uses JetBrains Mono.
+- **Collapsible sidebar**: click Collapse at the bottom of the sidebar to shrink it to an icon rail and give pages more room. It stays that way between launches.
+- **Smoother gallery resizing**: when the window or sidebar changes width, tiles glide to their new columns and the view stays on the images you were looking at.
 
 # What's new in 1.1.0
 

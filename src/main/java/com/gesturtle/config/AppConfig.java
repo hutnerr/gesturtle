@@ -30,6 +30,8 @@ public class AppConfig {
     public boolean topographyOff = false;
     /** The contour lines' opacity. Boxed so ConfigStore can tell an older config (null) from a saved value. */
     public Double topographyOpacity = 0.06;
+    /** Show the sidebar as a narrow icon-only rail, to give the pages more width. */
+    public boolean navCollapsed = false;
     /** Keep the window above other apps while a session runs (for drawing in another program). */
     public boolean practiceAlwaysOnTop = false;
     /** Rebound keys: Shortcuts.Action name → KeyCode name (blank = unbound). Only changes from the defaults. */
@@ -53,6 +55,7 @@ public class AppConfig {
         topographyOff = defaults.topographyOff;
         topographyOpacity = defaults.topographyOpacity;
         practiceAlwaysOnTop = defaults.practiceAlwaysOnTop;
+        navCollapsed = defaults.navCollapsed;
         shortcuts = defaults.shortcuts;
     }
 

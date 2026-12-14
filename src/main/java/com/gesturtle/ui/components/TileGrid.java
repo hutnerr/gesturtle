@@ -1,6 +1,13 @@
 package com.gesturtle.ui.components;
 
+import com.gesturtle.ui.common.Motion;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Insets;
+import javafx.util.Duration;
 import javafx.scene.Node;
 import javafx.geometry.Orientation;
 import javafx.scene.control.ScrollBar;
@@ -33,6 +40,14 @@ import java.util.function.Function;
  * so a click or double-click never lands on a Node that was swapped out
  * mid-gesture. Tiles that are {@link Resizable} also keep their Node through
  * a window resize or a tile-size change, being moved and resized in place.
+ *
+ * Widths change continuously (dragging the window edge, the sidebar collapsing
+ * over a few frames), and two things made that look broken. The scroll offset
+ * was kept as a fraction of the content height, which changes with the width,
+ * so the view drifted; now the top item in view stays put instead. And when a
+ * column appears or disappears every tile jumps to a new slot at once; now the
+ * tiles glide there. The glide moves layout positions rather than translates,
+ * since tiles use translateY for their hover lift.
  */
 public class TileGrid<T> extends StackPane {
     public enum Layout { SQUARE, MASONRY }
@@ -63,6 +78,15 @@ public class TileGrid<T> extends StackPane {
     private double tileSize = 200;
     private double gap = 14;
     private double laidOutWidth = -1;
+    private int columns;
+    /** The index of each item's key, for finding a built tile's slot. Rebuilt with the items. */
+    private Map<Object, Integer> indexOf = Map.of();
+    /** Per key, where a gliding tile started relative to its new slot (dx, dy); empty when nothing glides. */
+    private final Map<Object, double[]> glideFrom = new HashMap<>();
+    /** How much of each glide offset is left: 1 at the start, 0 when the tiles have landed. */
+    private final DoubleProperty glideLeft = new SimpleDoubleProperty(0);
+    private Timeline glide;
+    private static final Duration GLIDE = Duration.millis(240);
     private Node placeholder;
 
     @FunctionalInterface
@@ -99,8 +123,15 @@ public class TileGrid<T> extends StackPane {
         HBox.setHgrow(scroll, Priority.ALWAYS);
         getChildren().add(body);
 
+        glideLeft.addListener((o, a, b) -> {
+            for (Map.Entry<Object, double[]> entry : glideFrom.entrySet()) {
+                Node node = nodes.get(entry.getKey());
+                Integer i = indexOf.get(entry.getKey());
+                if (node != null && i != null) place(node, i);
+            }
+        });
         scroll.viewportBoundsProperty().addListener((o, a, b) -> {
-            if (b.getWidth() != laidOutWidth) relayout();
+            if (b.getWidth() != laidOutWidth) resized();
             else refreshVisible();
             updateScrollBar();
         });
@@ -112,6 +143,9 @@ public class TileGrid<T> extends StackPane {
     /** Replaces the items, keeping the scroll position. */
     public void setItems(List<T> newItems) {
         items = new ArrayList<>(newItems);
+        Map<Object, Integer> index = new HashMap<>(items.size() * 2);
+        for (int i = 0; i < items.size(); i++) index.put(keyOf.apply(items.get(i)), i);
+        indexOf = index;
         clearNodes();
         relayout();
         if (placeholder != null) {
@@ -136,7 +170,7 @@ public class TileGrid<T> extends StackPane {
     public void setTileSize(double tileSize) {
         if (tileSize == this.tileSize) return;
         this.tileSize = tileSize;
-        relayout();
+        resized();
     }
 
     public void setGap(double gap) {
@@ -164,18 +198,91 @@ public class TileGrid<T> extends StackPane {
     }
 
     private void clearNodes() {
+        stopGlide();
         nodes.clear();
         canvas.getChildren().clear();
     }
 
+    /**
+     * Relayout for a new width or tile size with the same items: the top item in view stays where it
+     * is on screen, and if the column count changed, the built tiles glide from where they were.
+     */
+    private void resized() {
+        int n = items.size();
+        if (n == 0 || xs.length != n || laidOutWidth <= 0) {
+            relayout();
+            return;
+        }
+        double oldTop = scrollTop();
+        int oldColumns = columns;
+        // Item order runs top to bottom in both layouts, so the first one reaching into view is the top one.
+        int anchor = 0;
+        while (anchor < n - 1 && ys[anchor] + hs[anchor] <= oldTop) anchor++;
+        double anchorOffset = ys[anchor] - oldTop;
+        // Where each built tile is on screen now, mid-glide included.
+        Map<Object, double[]> before = new HashMap<>();
+        for (Map.Entry<Object, Node> entry : nodes.entrySet()) {
+            Node node = entry.getValue();
+            before.put(entry.getKey(), new double[] {node.getLayoutX(), node.getLayoutY() - oldTop});
+        }
+
+        // Positions only: refreshing now, at the old scroll offset, could drop tiles that are about to show.
+        computeLayout();
+
+        double range = Math.max(0, canvas.getPrefHeight() - scroll.getViewportBounds().getHeight());
+        double newTop = Math.max(0, Math.min(range, ys[anchor] - anchorOffset));
+        if (columns != oldColumns) {
+            stopGlide();
+            for (Map.Entry<Object, double[]> entry : before.entrySet()) {
+                Integer i = indexOf.get(entry.getKey());
+                if (i == null) continue;
+                double[] was = entry.getValue();
+                glideFrom.put(entry.getKey(), new double[] {was[0] - xs[i], was[1] - (ys[i] - newTop)});
+            }
+            glideLeft.set(1);
+            glide = new Timeline(new KeyFrame(GLIDE, new KeyValue(glideLeft, 0, Motion.EASE_OUT)));
+            glide.setOnFinished(e -> stopGlide());
+            glide.play();
+        }
+        scroll.setVvalue(range > 0 ? newTop / range : 0);
+        refreshVisible();
+        updateScrollBar();
+    }
+
+    private double scrollTop() {
+        return scroll.getVvalue() * Math.max(0, canvas.getPrefHeight() - scroll.getViewportBounds().getHeight());
+    }
+
+    private void stopGlide() {
+        if (glide != null) glide.stop();
+        glide = null;
+        glideFrom.clear();
+        glideLeft.set(0);
+    }
+
+    /** Puts a tile in item i's slot, offset by whatever is left of its glide. */
+    private void place(Node node, int i) {
+        double[] from = glideFrom.get(keyOf.apply(items.get(i)));
+        double left = glideLeft.get();
+        if (from == null || left == 0) node.relocate(xs[i], ys[i]);
+        else node.relocate(Math.round(xs[i] + from[0] * left), Math.round(ys[i] + from[1] * left));
+    }
+
     /** Recomputes every tile's position for the current width, then builds the ones in range. */
     private void relayout() {
+        if (!computeLayout()) return;
+        refreshVisible();
+        updateScrollBar();
+    }
+
+    /** Every item's slot for the current width; false if the grid has no width yet. */
+    private boolean computeLayout() {
         double width = scroll.getViewportBounds().getWidth();
         if (width <= 0) width = getWidth() - SCROLLBAR_ROOM;
-        if (width <= 0) return;
+        if (width <= 0) return false;
         laidOutWidth = width;
         double usable = width - EDGE * 2;
-        int columns = Math.max(1, (int) ((usable + gap) / (tileSize + gap)));
+        columns = Math.max(1, (int) ((usable + gap) / (tileSize + gap)));
         double columnWidth = Math.floor((usable - gap * (columns - 1)) / columns);
 
         int n = items.size();
@@ -211,8 +318,7 @@ public class TileGrid<T> extends StackPane {
         for (double bottom : columnBottoms) contentHeight = Math.max(contentHeight, bottom);
         canvas.setPrefHeight(contentHeight + EDGE * 2 - (n > 0 ? gap : 0));
         canvas.setMinHeight(canvas.getPrefHeight());
-        refreshVisible();
-        updateScrollBar();
+        return true;
     }
 
     /** Thumb in proportion to how much shows, but never below MIN_THUMB; a click in the track pages by a screen. */
@@ -257,6 +363,7 @@ public class TileGrid<T> extends StackPane {
             if (existing == null) {
                 Node node = factory.build(item, ws[i], hs[i]);
                 node.relocate(xs[i], ys[i]);
+                glideFrom.remove(key);
                 node.setManaged(false);
                 nodes.put(key, node);
                 canvas.getChildren().add(node);
@@ -266,6 +373,7 @@ public class TileGrid<T> extends StackPane {
         nodes.entrySet().removeIf(entry -> {
             if (wanted.contains(entry.getKey())) return false;
             canvas.getChildren().remove(entry.getValue());
+            glideFrom.remove(entry.getKey());
             return true;
         });
     }
@@ -277,7 +385,7 @@ public class TileGrid<T> extends StackPane {
             resizable.setTileSize(ws[i], hs[i]);
             if (node instanceof javafx.scene.layout.Region region) region.resize(ws[i], hs[i]);
         }
-        node.relocate(xs[i], ys[i]);
+        place(node, i);
         return true;
     }
 }

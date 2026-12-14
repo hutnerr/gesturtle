@@ -215,8 +215,7 @@
     -fx-background-color: -nav-bg;
     -fx-border-color: transparent -border-subtle transparent transparent;
     -fx-border-width: 0 1 0 0;
-    -fx-min-width: 248px;
-    -fx-pref-width: 248px;
+    /* Width is set (and animated) by Nav, since it changes when the sidebar collapses to a rail. */
 }
 
 .nav-title {
@@ -257,6 +256,11 @@
     -fx-background-color: transparent;
     -fx-text-fill: -nav-text-selected;
     -fx-font-weight: 600;
+}
+
+.nav .nav-collapse {
+    -fx-font-size: 14px;
+    -fx-padding: 10 16 10 16;
 }
 
 .nav-indicator {
