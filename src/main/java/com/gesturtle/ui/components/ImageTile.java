@@ -24,10 +24,11 @@ import java.util.function.Consumer;
  */
 public class ImageTile extends StackPane implements TileGrid.Resizable {
     private static final double INSET = 10;
-    private static final double RADIUS = 8;
+    private static final double RADIUS = Radius.INNER;
     /** Fill mode keeps a sliver of tile around the picture, so the selection ring still shows. */
     private static final double FILL_INSET = 3;
-    private static final double FILL_RADIUS = 11;
+    /** The tile's own corner less the sliver, so picture and tile corners run parallel. */
+    private static final double FILL_RADIUS = Radius.SURFACE - FILL_INSET;
 
     /** The padding around the picture: wide when fitted, a sliver when filled. */
     public static double insetFor(boolean fill) {
@@ -60,8 +61,8 @@ public class ImageTile extends StackPane implements TileGrid.Resizable {
         // Thumbnails decode in the background, so the size is only known once
         // the image reports its dimensions; until then, clip to the box.
         clip = new Rectangle();
-        clip.setArcWidth(radius * 2);
-        clip.setArcHeight(radius * 2);
+        clip.setArcWidth(Radius.arc(radius));
+        clip.setArcHeight(Radius.arc(radius));
         imageView.setClip(clip);
         watch(thumbnail);
         setTileSize(width, height);

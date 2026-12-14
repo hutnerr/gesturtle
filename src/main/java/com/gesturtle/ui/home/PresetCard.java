@@ -11,7 +11,7 @@ import javafx.scene.layout.Priority;
 
 /**
  * One launcher card on the home screen: a saved preset or the
- * "Quick start" shortcut. Starting is an explicit button rather than a
+ * "Same as last time" shortcut. Starting is an explicit button rather than a
  * whole-card click handler, so it never fights with the pin/edit/delete
  * buttons for the same mouse click.
  */

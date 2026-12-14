@@ -15,8 +15,10 @@ import com.gesturtle.model.TickBehavior;
 import com.gesturtle.practice.SessionBuilder;
 import com.gesturtle.ui.common.AsyncTask;
 import com.gesturtle.ui.common.Dialogs;
+import com.gesturtle.ui.common.PlainText;
 import com.gesturtle.ui.components.AppButton;
 import com.gesturtle.ui.components.Card;
+import com.gesturtle.ui.components.ChoiceButtons;
 import com.gesturtle.ui.components.FormRow;
 import com.gesturtle.ui.components.Icon;
 import com.gesturtle.ui.components.NumberField;
@@ -24,7 +26,6 @@ import com.gesturtle.ui.components.Page;
 import com.gesturtle.ui.components.ResponsiveRow;
 import com.gesturtle.ui.components.SegmentedControl;
 import com.gesturtle.ui.gallery.FilterBar;
-import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.control.CheckBox;
@@ -39,14 +40,13 @@ import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.IntFunction;
 import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
  * Builds a SessionSpec and hands it off to start a session.
- * A single configured segment is the fast path; "Add this segment
- * to queue" turns it into a multi-segment queue (e.g.
+ * A single configured segment is the fast path; "Add as a part" turns
+ * it into a multi-segment queue (e.g.
  * "5 female, 5 male, 5 dog, ramping timer") by appending the current
  * form to a list and letting the form be reconfigured for the next segment.
  */
@@ -57,7 +57,7 @@ public class SessionSetupView extends Page {
     private final AppButton clearQueueButton = AppButton.ghost("Clear", this::clearQueue).small();
     private final VBox queueListBox = new VBox(8);
     private final Label queueHint = new Label(
-            "Start and Save use this queue, not the form. Add the current segment to include it.");
+            "These parts are the session now. Set up another one above and add it, or remove them all to go back to a simple session.");
     /**
      * Top-of-page note while anything is queued: the form then only builds
      * segments for the queue, where with an empty queue it is the session.
@@ -71,7 +71,7 @@ public class SessionSetupView extends Page {
     private int matchCountRequest = 0;
 
     private final SegmentedControl<SourceKind> sourceChoice = new SegmentedControl<SourceKind>()
-            .option(SourceKind.FILTER, "Filter")
+            .option(SourceKind.FILTER, "Tags & search")
             .option(SourceKind.PLAYLIST, "Playlist")
             .option(SourceKind.VIEW, "Saved view");
     private final FormRow filterRow;
@@ -83,27 +83,32 @@ public class SessionSetupView extends Page {
     private List<SavedView> viewsCache = List.of();
     private Integer pendingPreselectViewId;
 
-    private final ChoiceBox<String> countChoice = new ChoiceBox<>();
-    private final ChoiceBox<String> intervalChoice = new ChoiceBox<>();
+    /** 0 means every matching image. */
+    private final ChoiceButtons<Integer> countChoice = new ChoiceButtons<Integer>()
+            .option(0, "All matching").option(5, "5").option(10, "10").option(20, "20").option(50, "50");
+    /** Seconds per image; 0 means no timer. */
+    private final ChoiceButtons<Integer> intervalChoice = new ChoiceButtons<Integer>()
+            .option(0, "No timer").option(10, "10 sec").option(30, "30 sec").option(60, "1 min")
+            .option(120, "2 min").option(180, "3 min").option(300, "5 min").option(600, "10 min");
     private final FormRow intervalRow;
     private final SegmentedControl<OrderMode> orderChoice = new SegmentedControl<OrderMode>()
             .option(OrderMode.RANDOM, "Random", "shuffle")
-            .option(OrderMode.SEQUENTIAL, "Sequential", "list");
-    private final SegmentedControl<TickBehavior> tickChoice = new SegmentedControl<TickBehavior>()
-            .option(TickBehavior.ADVANCE_IMMEDIATELY, "Advance")
+            .option(OrderMode.SEQUENTIAL, "In order", "list");
+    private final ChoiceButtons<TickBehavior> tickChoice = new ChoiceButtons<TickBehavior>()
+            .option(TickBehavior.ADVANCE_IMMEDIATELY, "Next image")
             .option(TickBehavior.BREAK, "Take a break")
             .option(TickBehavior.WAIT_FOR_CLICK, "Wait for click");
     private final TextField breakSecondsField = new NumberField(10);
     private final HBox breakFields;
     private final FormRow tickRow;
 
-    private final CheckBox rampBox = new CheckBox("Ramp to");
+    private final CheckBox rampBox = new CheckBox("Gradually change to");
     private final TextField rampToField = new NumberField(10);
     private final HBox rampFields;
     private final FormRow rampRow;
 
     private final SegmentedControl<Boolean> modeChoice = new SegmentedControl<Boolean>()
-            .option(false, "Standard", "eye")
+            .option(false, "Normal", "eye")
             .option(true, "Memory drawing", "eye-off");
     private final TextField memoryShowField = new NumberField(30);
     private final TextField memoryHideField = new NumberField(10);
@@ -115,9 +120,6 @@ public class SessionSetupView extends Page {
 
     /** Wider than FormRow.compact() so "When time is up" and "Time per image" stay on one line. */
     private static final double TIMING_LABEL_WIDTH = 165;
-    private static final List<String> COUNT_OPTIONS = List.of("Unlimited", "5", "10", "20", "50", "Custom…");
-    private static final List<String> INTERVAL_OPTIONS = List.of(
-            "Untimed", "10s", "30s", "60s", "2m", "3m", "5m", "10m", "Custom…");
 
     public SessionSetupView(LibraryService library, Consumer<SessionSpec> onStart) {
         this(library, onStart, null, null, null);
@@ -149,7 +151,7 @@ public class SessionSetupView extends Page {
 
         sourceChoice.setValue(preselectPlaylistId == null ? SourceKind.FILTER : SourceKind.PLAYLIST);
         sourceChoice.onChange(v -> updateSourceVisibility());
-        filterRow = new FormRow("Images matching").below(filterBar).below(matchCountLabel);
+        filterRow = new FormRow("Images that match").below(filterBar).below(matchCountLabel);
         playlistChoice.setMinWidth(240);
         playlistRow = new FormRow("Playlist", playlistChoice,
                 AppButton.icon("refresh", "Reload playlists", this::loadPlaylists));
@@ -158,25 +160,18 @@ public class SessionSetupView extends Page {
         viewMatchCountLabel.getStyleClass().add("hint-label");
         viewRow = new FormRow("View", viewChoice, AppButton.icon("refresh", "Reload views", this::loadViews))
                 .below(viewMatchCountLabel)
-                .hint("Edits to the view in the Gallery apply here.");
+                .tip("Edits to the view in the Gallery apply here.");
 
-        countChoice.getItems().addAll(COUNT_OPTIONS);
-        countChoice.getSelectionModel().select("Unlimited");
-        intervalChoice.getItems().addAll(INTERVAL_OPTIONS);
-        intervalChoice.getSelectionModel().select("Untimed");
-        intervalChoice.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> updateTimingAvailability());
-        countChoice.setMinWidth(160);
-        promptOnCustom(countChoice, COUNT_OPTIONS, "Custom count", "Number of images", "20", String::valueOf);
-        promptOnCustom(intervalChoice, INTERVAL_OPTIONS, "Custom interval", "Seconds per image", "45",
-                this::intervalLabelFor);
-        intervalChoice.setMinWidth(160);
+        countChoice.custom(() -> askPositive("Custom count", "Number of images", "20"), n -> String.valueOf(n));
+        intervalChoice.custom(() -> askPositive("Custom time", "Seconds for each image", "45"), PlainText::duration);
+        intervalChoice.onChange(v -> updateTimingAvailability());
 
         tickChoice.onChange(v -> updateTimingAvailability());
         breakFields = new HBox(10, breakSecondsField, unit("sec"));
         breakFields.setAlignment(Pos.CENTER_LEFT);
 
         rampBox.setOnAction(e -> updateTimingAvailability());
-        rampFields = new HBox(10, rampToField, unit("sec/image"));
+        rampFields = new HBox(10, rampToField, unit("sec per image"));
         rampFields.setAlignment(Pos.CENTER_LEFT);
 
         modeChoice.onChange(v -> updateTimingAvailability());
@@ -184,12 +179,14 @@ public class SessionSetupView extends Page {
                 memoryHideField, unit("sec"));
         memoryTimes.setAlignment(Pos.CENTER_LEFT);
 
-        intervalRow = new FormRow("Time per image", intervalChoice).labelWidth(TIMING_LABEL_WIDTH);
-        tickRow = new FormRow("When time is up", tickChoice).labelWidth(TIMING_LABEL_WIDTH).below(breakFields);
-        rampRow = new FormRow("Ramp timer", rampBox, rampFields).labelWidth(TIMING_LABEL_WIDTH)
-                .hint("Shifts the time per image toward this value.");
+        // Below, not beside: FormRow lays its controls out at their preferred width, which for a row of
+        // buttons that wraps is a fixed guess; as a full-width child they wrap at whatever width there is.
+        intervalRow = new FormRow("Time per image").below(intervalChoice).labelWidth(TIMING_LABEL_WIDTH);
+        tickRow = new FormRow("When time is up").below(tickChoice).below(breakFields).labelWidth(TIMING_LABEL_WIDTH);
+        rampRow = new FormRow("Change speed", rampBox, rampFields).labelWidth(TIMING_LABEL_WIDTH)
+                .tip("Each image gets a little more (or less) time than the last, until it reaches this.");
         memoryRow = new FormRow("Memory timing", memoryTimes).labelWidth(TIMING_LABEL_WIDTH)
-                .hint("Draw from memory while hidden. Click or Space to reveal.");
+                .tip("Look at the image, then draw it from memory while it's hidden. Click or press Space to compare.");
 
         Motion.setShown(queueListBox, false);
         Icon queueIcon = new Icon("queue", 18);
@@ -210,25 +207,26 @@ public class SessionSetupView extends Page {
         AppButton resetButton = AppButton.ghost("Reset", this::reset).icon("rotate-left");
         resetButton.setTooltip(new javafx.scene.control.Tooltip(editingPresetId != null
                 ? "Stop editing this preset and start from a blank form"
-                : "Put the whole page, queue included, back to its defaults"));
+                : "Put the whole page back to how it started"));
         setActions(resetButton, secondaryButton, startButton);
 
-        Card queueCard = new Card("Segment queue",
-                "Optional. Chain segments into one session. While it's empty, the form above is the whole session.")
+        Card queueCard = new Card("Multi-part session",
+                "Mix different images or timings in one go, like 10 quick poses and then 2 long studies. "
+                        + "Set up a part above, then add it here.")
                 .headerActions(clearQueueButton,
-                        AppButton.secondary("Add this segment", this::addSegmentToQueue).small().icon("plus"));
-        clearQueueButton.setTooltip(new javafx.scene.control.Tooltip("Remove every queued segment"));
+                        AppButton.secondary("Add as a part", this::addSegmentToQueue).small().icon("plus"));
+        clearQueueButton.setTooltip(new javafx.scene.control.Tooltip("Remove every part"));
         clearQueueButton.setVisible(!queuedSegments.isEmpty());
         clearQueueButton.managedProperty().bind(clearQueueButton.visibleProperty());
         queueCard.add(queueHint, queueListBox);
 
         // Source gets the full width for its conditions; Images and Timing share a row when they fit.
-        Card imagesCard = new Card("Images").add(new FormRow("Image count", countChoice).compact(),
+        Card imagesCard = new Card("How many").add(new FormRow("Images").below(countChoice).compact(),
                 new FormRow("Order", orderChoice).compact());
         Card timingCard = new Card("Timing").add(new FormRow("Mode", modeChoice).labelWidth(TIMING_LABEL_WIDTH), intervalRow, tickRow, rampRow, memoryRow);
         setScrollingBody(false,
                 queueNotice,
-                new Card("Source").add(drawFromRow(), filterRow, playlistRow, viewRow),
+                new Card("What to draw").add(drawFromRow(), filterRow, playlistRow, viewRow),
                 new ResponsiveRow(900, imagesCard, ResponsiveRow.weight(timingCard, 1.6)),
                 queueCard);
 
@@ -248,10 +246,10 @@ public class SessionSetupView extends Page {
      * which fills in the whole page from a saved preset to adjust or start.
      */
     private FormRow drawFromRow() {
-        if (editingPresetId != null) return new FormRow("Draw from", sourceChoice);
+        if (editingPresetId != null) return new FormRow("Pick from", sourceChoice);
         AppButton loadButton = AppButton.ghost("Load preset…", null).small().icon("bookmark");
         loadButton.setOnAction(e -> showPresetMenu(loadButton));
-        return new FormRow("Draw from", sourceChoice, loadButton);
+        return new FormRow("Pick from", sourceChoice, loadButton);
     }
 
     private void showPresetMenu(AppButton anchor) {
@@ -353,7 +351,7 @@ public class SessionSetupView extends Page {
         Optional<SavedView> view = selectedView();
         if (view.isEmpty()) {
             viewMatchCountLabel.setText(viewsCache.isEmpty()
-                    ? "No saved views. Save one in the Gallery." : "");
+                    ? "No saved views yet. You can save one from the Gallery." : "");
             return;
         }
         Filter filter = view.get().filter();
@@ -361,8 +359,8 @@ public class SessionSetupView extends Page {
                 () -> library.images().count(filter),
                 count -> {
                     if (selectedView().map(v -> v.id() == view.get().id()).orElse(false)) {
-                        viewMatchCountLabel.setText(count == 0 ? "No images match this view"
-                                : count + (count == 1 ? " image matches" : " images match"));
+                        viewMatchCountLabel.setText(count == 0 ? "No images in this view yet"
+                                : PlainText.count(count, "image") + " to draw from");
                     }
                 },
                 err -> viewMatchCountLabel.setText(""));
@@ -375,8 +373,8 @@ public class SessionSetupView extends Page {
                 () -> library.images().count(filter),
                 count -> {
                     if (request != matchCountRequest) return;
-                    matchCountLabel.setText(count == 0 ? "No images match"
-                            : count + (count == 1 ? " image matches" : " images match"));
+                    matchCountLabel.setText(count == 0 ? "No images match. Try removing a condition."
+                            : PlainText.count(count, "image") + " to draw from");
                 },
                 err -> {
                     if (request == matchCountRequest) matchCountLabel.setText("");
@@ -411,7 +409,7 @@ public class SessionSetupView extends Page {
             filterBar.loadFilter(last.filter());
         }
 
-        selectChoice(countChoice, last.itemCount() == null ? "Unlimited" : String.valueOf(last.itemCount()));
+        countChoice.setValue(last.itemCount() == null ? 0 : last.itemCount());
         orderChoice.setValue(last.orderMode());
 
         if (last.isMemoryMode()) {
@@ -419,7 +417,7 @@ public class SessionSetupView extends Page {
             memoryShowField.setText(String.valueOf(last.memoryShowSeconds()));
             memoryHideField.setText(String.valueOf(last.memoryHideSeconds()));
         } else {
-            selectChoice(intervalChoice, intervalLabelFor(last.secondsPerImage()));
+            intervalChoice.setValue(last.secondsPerImage());
             tickChoice.setValue(last.tickBehavior());
             breakSecondsField.setText(String.valueOf(last.breakSeconds()));
             if (last.isRamped()) {
@@ -429,55 +427,9 @@ public class SessionSetupView extends Page {
         }
     }
 
-    /** Selects value, adding it as the custom entry first if it isn't one of the presets (e.g. from a saved session). */
-    private void selectChoice(ChoiceBox<String> box, String value) {
-        if (!box.getItems().contains(value)) setCustomItem(box, value);
-        box.getSelectionModel().select(value);
-    }
-
-    /**
-     * Asks for the number as soon as "Custom…" is picked, rather than when the
-     * session starts, and keeps the answer as its own entry so the box shows
-     * what will actually be used. Cancelling (or a non-positive number) puts
-     * the previous choice back.
-     */
-    private void promptOnCustom(ChoiceBox<String> box, List<String> presets, String title, String label,
-                                String defaultValue, IntFunction<String> labelFor) {
-        box.getSelectionModel().selectedItemProperty().addListener((o, previous, picked) -> {
-            if (!"Custom…".equals(picked)) return;
-            // Later, so the dialog doesn't open while the ChoiceBox popup is still closing.
-            Platform.runLater(() -> {
-                Integer value = Dialogs.prompt(title, label, defaultValue).map(this::parseIntOrNull).orElse(null);
-                if (value != null && value > 0) {
-                    String item = labelFor.apply(value);
-                    if (!presets.contains(item)) setCustomItem(box, item);
-                    box.getSelectionModel().select(item);
-                } else {
-                    box.getSelectionModel().select(previous);
-                }
-            });
-        });
-    }
-
-    /** Replaces any earlier custom entry with item, just above "Custom…". */
-    private void setCustomItem(ChoiceBox<String> box, String item) {
-        List<String> presets = box == countChoice ? COUNT_OPTIONS : INTERVAL_OPTIONS;
-        box.getItems().removeIf(existing -> !presets.contains(existing));
-        box.getItems().add(box.getItems().indexOf("Custom…"), item);
-    }
-
-    private String intervalLabelFor(int seconds) {
-        return switch (seconds) {
-            case 0 -> "Untimed";
-            case 10 -> "10s";
-            case 30 -> "30s";
-            case 60 -> "60s";
-            case 120 -> "2m";
-            case 180 -> "3m";
-            case 300 -> "5m";
-            case 600 -> "10m";
-            default -> seconds % 60 == 0 ? seconds / 60 + "m" : seconds + "s";
-        };
+    /** For "Custom…": a whole number above zero, or nothing if cancelled or not one. */
+    private Optional<Integer> askPositive(String title, String label, String defaultValue) {
+        return Dialogs.prompt(title, label, defaultValue).map(this::parseIntOrNull).filter(n -> n > 0);
     }
 
     /**
@@ -500,7 +452,7 @@ public class SessionSetupView extends Page {
     private void updatePreset(int presetId) {
         List<Segment> segments = resolveSegments();
         if (segments.isEmpty()) {
-            Dialogs.error("Nothing to save", "Fill in the segment or queue one.");
+            Dialogs.error("Nothing to save", "Choose some images to draw first.");
             return;
         }
         AsyncTask.runDb(() -> {
@@ -526,7 +478,7 @@ public class SessionSetupView extends Page {
      */
     private void updateTimingAvailability() {
         boolean memoryMode = modeChoice.getValue();
-        boolean timed = !"Untimed".equals(intervalChoice.getValue());
+        boolean timed = intervalChoice.getValue() != 0;
 
         memoryRow.setShown(memoryMode);
         intervalRow.setShown(!memoryMode);
@@ -560,7 +512,7 @@ public class SessionSetupView extends Page {
                     } else if (!playlistChoice.getItems().isEmpty()) {
                         playlistChoice.getSelectionModel().select(0);
                     }
-                    // Queued segments drawn before the list arrived say "playlist #id"; now they can have names.
+                    // Queued segments drawn before the list arrived say "a playlist"; now they can have names.
                     renderQueueList();
                 },
                 err -> Dialogs.error("Could not load playlists", err.getMessage()));
@@ -574,8 +526,7 @@ public class SessionSetupView extends Page {
 
     /** Builds the segment from the current form state, or null if a required field is incomplete. */
     private Segment buildSegment() {
-        Integer itemCount = parseCount(countChoice.getValue());
-        if (itemCount == null && countChoice.getValue().equals("Custom…")) return null;
+        Integer itemCount = countChoice.getValue() == 0 ? null : countChoice.getValue();
         OrderMode order = orderChoice.getValue();
 
         boolean memoryMode = modeChoice.getValue();
@@ -589,8 +540,7 @@ public class SessionSetupView extends Page {
             tickBehavior = TickBehavior.ADVANCE_IMMEDIATELY;
             breakSeconds = 0;
         } else {
-            seconds = parseInterval(intervalChoice.getValue());
-            if (seconds < 0) return null;
+            seconds = intervalChoice.getValue();
             tickBehavior = tickChoice.getValue();
             breakSeconds = parseIntOr(breakSecondsField.getText(), 10);
             if (rampBox.isSelected() && seconds > 0) {
@@ -628,7 +578,7 @@ public class SessionSetupView extends Page {
     private void addSegmentToQueue() {
         Segment segment = buildSegment();
         if (segment == null) {
-            Dialogs.error("Incomplete segment", "Fill in the segment first.");
+            Dialogs.error("Something's missing", "Choose some images to draw first.");
             return;
         }
         queuedSegments.add(segment);
@@ -639,15 +589,15 @@ public class SessionSetupView extends Page {
     private void clearQueue() {
         int n = queuedSegments.size();
         if (n == 0) return;
-        if (n > 1 && !Dialogs.confirmDanger("Clear queue", "Remove all " + n + " queued segments?", "Clear")) return;
+        if (n > 1 && !Dialogs.confirmDanger("Remove all parts", "Remove all " + n + " parts of this session?", "Remove")) return;
         queuedSegments.clear();
         renderQueueList();
     }
 
-    /** "1 queued segment" / "3 queued segments". */
+    /** "1 part" / "3 parts": segments are "parts" on screen, a word people already use for a session. */
     private String queuedSegmentsText() {
         int n = queuedSegments.size();
-        return n + (n == 1 ? " queued segment" : " queued segments");
+        return n + (n == 1 ? " part" : " parts");
     }
 
     private void renderQueueList() {
@@ -660,9 +610,8 @@ public class SessionSetupView extends Page {
         });
         boolean hasItems = !queuedSegments.isEmpty();
         int n = queuedSegments.size();
-        queueNoticeText.setText("Start and Save use the " + queuedSegmentsText()
-                + ". The form below only builds segments now: use \"Add this segment\" to queue it. "
-                + "Remove everything from the queue to practice straight from the form again.");
+        queueNoticeText.setText("This session has " + queuedSegmentsText() + ", listed at the bottom. "
+                + "The form below now sets up the next part: press \"Add as a part\" to include it.");
         Motion.setShown(queueNotice, hasItems);
         Motion.setShown(queueListBox, hasItems);
         Motion.setShown(queueHint, hasItems);
@@ -705,34 +654,25 @@ public class SessionSetupView extends Page {
             case PLAYLIST -> playlistName(segment.playlistId());
             case VIEW -> viewName(segment.viewId());
         };
-        String count = segment.itemCount() == null ? "unlimited" : segment.itemCount() + " images";
-        String timing;
-        if (segment.isMemoryMode()) {
-            timing = "memory " + segment.memoryShowSeconds() + "s/" + segment.memoryHideSeconds() + "s";
-        } else if (segment.isRamped()) {
-            timing = segment.secondsPerImage() + "s→" + segment.rampToSeconds() + "s/image";
-        } else {
-            timing = segment.isTimed() ? segment.secondsPerImage() + "s/image" : "untimed";
-        }
-        return source + " · " + count + " · " + timing;
+        return source + " · " + PlainText.countAndTiming(segment);
     }
 
     private String playlistName(Integer playlistId) {
         if (playlistId == null) return "playlist";
         return playlistsCache.stream().filter(p -> p.id() == playlistId).map(Playlist::name).findFirst()
-                .orElse("playlist #" + playlistId);
+                .orElse("a playlist");
     }
 
     private String viewName(Integer viewId) {
-        if (viewId == null) return "deleted view";
-        return viewsCache.stream().filter(v -> v.id() == viewId).map(v -> "view: " + v.name()).findFirst()
-                .orElse("view #" + viewId);
+        if (viewId == null) return "a deleted view";
+        return viewsCache.stream().filter(v -> v.id() == viewId).map(v -> "view " + v.name()).findFirst()
+                .orElse("a saved view");
     }
 
     private void start(Consumer<SessionSpec> onStart) {
         List<Segment> segments = resolveSegments();
         if (segments.isEmpty()) {
-            Dialogs.error("Nothing to start", "Fill in the segment or queue one.");
+            Dialogs.error("Nothing to start", "Choose some images to draw first.");
             return;
         }
 
@@ -740,7 +680,7 @@ public class SessionSetupView extends Page {
                 () -> countMatches(segments),
                 total -> {
                     if (total == 0) {
-                        Dialogs.error("No matching images", "No images match these segments.");
+                        Dialogs.error("No images to draw", "None of your images match what you picked. Try removing a condition, or import more images.");
                         return;
                     }
                     onStart.accept(new SessionSpec(segments, null));
@@ -765,7 +705,7 @@ public class SessionSetupView extends Page {
     private void saveAsPreset() {
         List<Segment> segments = resolveSegments();
         if (segments.isEmpty()) {
-            Dialogs.error("Nothing to save", "Fill in the segment or queue one.");
+            Dialogs.error("Nothing to save", "Choose some images to draw first.");
             return;
         }
         Dialogs.prompt("Save preset", "Preset name", "My preset").ifPresent(name ->
@@ -773,30 +713,6 @@ public class SessionSetupView extends Page {
                         () -> library.presets().create(name, new SessionSpec(segments, null)),
                         id -> Dialogs.info("Preset saved", "\"" + name + "\" saved to Home."),
                         err -> Dialogs.error("Could not save preset", err.getMessage())));
-    }
-
-    private Integer parseCount(String value) {
-        if (value.equals("Unlimited")) return null;
-        if (value.equals("Custom…")) return null;
-        return Integer.parseInt(value);
-    }
-
-    private int parseInterval(String value) {
-        return switch (value) {
-            case "Untimed" -> 0;
-            case "10s" -> 10;
-            case "30s" -> 30;
-            case "60s" -> 60;
-            case "2m" -> 120;
-            case "3m" -> 180;
-            case "5m" -> 300;
-            case "10m" -> 600;
-            case "Custom…" -> -1;
-            // A custom entry, labelled by intervalLabelFor.
-            default -> value.endsWith("m")
-                    ? Integer.parseInt(value.substring(0, value.length() - 1)) * 60
-                    : Integer.parseInt(value.substring(0, value.length() - 1));
-        };
     }
 
     private Integer parseIntOrNull(String s) {

@@ -8,6 +8,7 @@ import com.gesturtle.filter.Filter;
 import com.gesturtle.library.LibraryService;
 import com.gesturtle.ui.components.AppButton;
 import com.gesturtle.ui.components.NumberField;
+import com.gesturtle.ui.components.SegmentedControl;
 import com.gesturtle.ui.tags.TagPicker;
 import javafx.geometry.Pos;
 import javafx.scene.control.CheckBox;
@@ -20,7 +21,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.util.StringConverter;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Function;
@@ -52,7 +52,8 @@ class ConditionRow extends HBox {
     private AppButton tagButton;
     private CheckBox subTags;
     private TextField textInput;
-    private ChoiceBox<String> choice;
+    /** Format or orientation: short fixed lists, so buttons rather than a dropdown. */
+    private SegmentedControl<String> choice;
     private DatePicker fromPicker;
     private DatePicker toPicker;
 
@@ -187,17 +188,17 @@ class ConditionRow extends HBox {
                 }
             }
             case FORMAT -> {
-                choice = choiceBox(s -> s.toUpperCase(Locale.ROOT));
-                choice.getItems().setAll(Condition.FORMATS);
+                choice = new SegmentedControl<>();
+                for (String format : Condition.FORMATS) choice.option(format, format.toUpperCase(Locale.ROOT));
                 choice.setValue(Condition.FORMATS.get(0));
-                choice.valueProperty().addListener((o, a, b) -> fire());
+                choice.onChange(v -> fire());
                 valueBox.getChildren().add(choice);
             }
             case ORIENTATION -> {
-                choice = choiceBox(Condition::orientationLabel);
-                choice.getItems().setAll(List.of(Filter.Orientation.values()).stream().map(Enum::name).toList());
+                choice = new SegmentedControl<>();
+                for (Filter.Orientation o : Filter.Orientation.values()) choice.option(o.name(), Condition.orientationLabel(o.name()));
                 choice.setValue(Filter.Orientation.PORTRAIT.name());
-                choice.valueProperty().addListener((o, a, b) -> fire());
+                choice.onChange(v -> fire());
                 valueBox.getChildren().add(choice);
             }
         }

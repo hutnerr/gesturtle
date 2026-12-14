@@ -58,23 +58,42 @@ public class SettingsView extends Page {
         // comes once the short cards have filled both columns a little, so the rest even them out after it.
         setScrollingBody(false, new ColumnFlow(520, 2,
                 buildThemeSection(library, configStore, config, stage),
-                buildGallerySection(library),
-                buildImportSection(configStore, config),
-                buildPracticeSection(configStore, config),
+                buildGeneralSection(library, configStore, config),
                 buildShortcutSection(configStore, config),
                 buildSoundSection(configStore, config),
                 buildLibrarySection(library, configStore, config, stage),
-                buildArchiveSection(library, stage),
                 buildDangerSection(library, configStore, config)));
     }
 
-    /** Library settings: they travel with the library, like the Gallery's sort and tile size. */
-    private Card buildGallerySection(LibraryService library) {
+    /**
+     * Wide enough for the longest label ("Importing a link" and its info icon) on one line. A FormRow's label
+     * otherwise gives way to its controls down to a minimum, which in a narrow card wrapped most labels here
+     * onto two lines. One width for every card, so the controls line up down the page.
+     */
+    private static final double LABEL_WIDTH = 175;
+
+    private static FormRow row(String label, javafx.scene.Node... controls) {
+        return new FormRow(label, controls).labelWidth(LABEL_WIDTH);
+    }
+
+    /**
+     * One card for the single switches that belong to one page each. As a card apiece (Gallery, Import,
+     * Practice) they made three near-empty boxes; the row labels name the page instead.
+     */
+    private Card buildGeneralSection(LibraryService library, ConfigStore configStore, AppConfig config) {
+        return new Card("General").add(
+                galleryViewsRow(library),
+                importLinkRow(configStore, config),
+                afterSessionRow(configStore, config));
+    }
+
+    /** A library setting: it travels with the library, like the Gallery's sort and tile size. */
+    private FormRow galleryViewsRow(LibraryService library) {
         CheckBox builtIns = new CheckBox("Show built-in views");
         builtIns.setSelected(SavedView.builtInsShown(library.settings().get(SavedView.BUILT_INS_SETTING).orElse(null)));
         builtIns.setOnAction(e -> library.settings().set(SavedView.BUILT_INS_SETTING, builtIns.isSelected() ? "on" : "off"));
-        return new Card("Gallery").add(new FormRow("Views", builtIns)
-                .hint("Favorites and Untagged."));
+        return row("Gallery views", builtIns)
+                .tip("Favorites and Untagged, in the Gallery's view list and on the Practice page.");
     }
 
     private Card buildThemeSection(LibraryService library, ConfigStore configStore, AppConfig config, Stage stage) {
@@ -110,13 +129,23 @@ public class SettingsView extends Page {
         });
         topographyStrength.setOnMouseReleased(e -> saveStrength.run());
 
+        CheckBox galleryAnimation = new CheckBox("Animate Gallery results");
+        galleryAnimation.setSelected(!config.galleryAnimationOff);
+        galleryAnimation.setOnAction(e -> {
+            config.galleryAnimationOff = !galleryAnimation.isSelected();
+            configStore.save(config);
+            com.gesturtle.ui.components.TileGrid.ANIMATE_CHANGES.set(galleryAnimation.isSelected());
+        });
+
         return new Card("Appearance").add(
-                new FormRow("Theme", themeChoice),
-                new FormRow("Background", topography),
-                new FormRow("Contour strength", volumeRow(topographyStrength)));
+                row("Theme", themeChoice),
+                row("Background", topography),
+                row("Contour strength", volumeRow(topographyStrength)),
+                row("Animation", galleryAnimation)
+                        .tip("When you open the Gallery or change the filter or sort, the images fade in one after another."));
     }
 
-    private Card buildImportSection(ConfigStore configStore, AppConfig config) {
+    private FormRow importLinkRow(ConfigStore configStore, AppConfig config) {
         CheckBox linkInNotes = new CheckBox("Add the link to notes");
         linkInNotes.setSelected(config.linkInNotes);
         linkInNotes.setOnAction(e -> {
@@ -124,12 +153,11 @@ public class SettingsView extends Page {
             configStore.save(config);
         });
 
-        return new Card("Import").add(
-                new FormRow("From a link", linkInNotes)
-                        .hint("Images from a link always get it as their credit. This also puts it in their notes."));
+        return row("Importing a link", linkInNotes)
+                .tip("Images from a link always get it as their credit. This also puts it in their notes.");
     }
 
-    private Card buildPracticeSection(ConfigStore configStore, AppConfig config) {
+    private FormRow afterSessionRow(ConfigStore configStore, AppConfig config) {
         CheckBox skipReview = new CheckBox("Skip session review");
         skipReview.setSelected(config.skipSessionReview);
         skipReview.setOnAction(e -> {
@@ -137,8 +165,7 @@ public class SettingsView extends Page {
             configStore.save(config);
         });
 
-        return new Card("Practice").add(
-                new FormRow("After a session", skipReview));
+        return row("After practice", skipReview);
     }
 
     /** Practice cues and interface sounds, each switchable, with one shared volume. */
@@ -176,9 +203,9 @@ public class SettingsView extends Page {
         testUi.getStyleClass().add(com.gesturtle.ui.common.UiSounds.QUIET);
 
         return new Card("Sound").add(
-                new FormRow("Practice", practiceSounds, testPractice),
-                new FormRow("Interface", uiSounds, testUi),
-                new FormRow("Volume", volumeRow(volume)));
+                row("Practice", practiceSounds, testPractice),
+                row("Interface", uiSounds, testUi),
+                row("Volume", volumeRow(volume)));
     }
 
     /** The slider in a row as tall as the other controls, so it lines up with its label. */
@@ -282,13 +309,19 @@ public class SettingsView extends Page {
         pathLabel.setTooltip(new Tooltip(library.root().toString()));
         pathLabel.getStyleClass().add("muted-label");
 
-        return new Card("Library", "Where images, tags, and settings live.").add(
-                new FormRow("Location").below(pathLabel),
-                new FormRow("",
+        return new Card("Library", "Where images, tags, and settings live, and how to back them up.").add(
+                row("Location").below(pathLabel),
+                row("",
                         AppButton.secondary("Reveal in file manager", () -> reveal(library.root())).icon("folder"),
                         AppButton.secondary("Change library…", () -> changeLibrary(stage, configStore, config))),
-                new FormRow("Health", AppButton.secondary("Check library…", () -> checkLibrary(library, stage)).icon("check"))
-                        .hint("Finds images with missing files and restores them from a folder you pick."));
+                row("Health", AppButton.secondary("Check library…", () -> checkLibrary(library, stage)).icon("check"))
+                        .tip("Finds images with missing files and restores them from a folder you pick."),
+                // Back up, move, or merge libraries.
+                row("Backup",
+                        AppButton.secondary("Export library…", () -> exportLibrary(library, stage)),
+                        AppButton.secondary("Import archive…", () -> importArchive(library, stage)))
+                        .tip("Export makes one file with the whole library, to keep, move to another computer, or "
+                                + "import into another library. Import archive adds one of those files to this library."));
     }
 
     private void checkLibrary(LibraryService library, Stage stage) {
@@ -352,18 +385,10 @@ public class SettingsView extends Page {
                 err -> Dialogs.error("Could not remove entries", err.getMessage()));
     }
 
-    private Card buildArchiveSection(LibraryService library, Stage stage) {
-        return new Card("Backup",
-                "Back up, move, or merge libraries.").add(
-                new FormRow("Archive",
-                        AppButton.secondary("Export library…", () -> exportLibrary(library, stage)),
-                        AppButton.secondary("Import archive…", () -> importArchive(library, stage))));
-    }
-
     private Card buildDangerSection(LibraryService library, ConfigStore configStore, AppConfig config) {
         return new Card("Delete library",
                 "Permanently deletes all images, tags, playlists, presets, and history, and resets settings. Gesturtle then closes.")
-                .add(new FormRow("", AppButton.danger("Delete library…", () -> deleteLibrary(library, configStore, config)).icon("trash")));
+                .add(row("", AppButton.danger("Delete library…", () -> deleteLibrary(library, configStore, config)).icon("trash")));
     }
 
     /**

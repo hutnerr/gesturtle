@@ -14,6 +14,7 @@ public enum SortOrder {
     MOST_PRACTICED("Most practiced", "i.seen_count DESC, i.imported_at DESC"),
     LEAST_PRACTICED("Least practiced", "i.seen_count ASC, i.imported_at DESC"),
     LARGEST("Largest file", "i.byte_size DESC, i.id ASC"),
+    SMALLEST("Smallest file", "i.byte_size ASC, i.id ASC"),
     RANDOM("Random", "RANDOM()");
 
     public final String label;

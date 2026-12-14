@@ -70,7 +70,10 @@ public final class UiSounds {
         if (node.getStyleClass().contains(QUIET)) return null;
         return switch (node) {
             case ToggleButton t when node.getStyleClass().contains("nav-item") -> Sound.NAV;
-            case ToggleButton t when node.getStyleClass().contains("segment") -> Sound.SWITCH;
+            // One of several options (segmented controls, choice chips, Home's subject tiles).
+            case ToggleButton t when node.getStyleClass().contains("segment")
+                    || node.getStyleClass().contains("choice-chip")
+                    || node.getStyleClass().contains("pick-tile") -> Sound.SWITCH;
             case ToggleButton t -> t.isSelected() ? Sound.TOGGLE_ON : Sound.TOGGLE_OFF;
             case CheckBox c -> c.isSelected() ? Sound.TOGGLE_ON : Sound.TOGGLE_OFF;
             case ButtonBase b when node.getStyleClass().contains("nav-item") -> Sound.NAV;

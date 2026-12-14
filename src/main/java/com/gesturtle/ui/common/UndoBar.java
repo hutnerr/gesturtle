@@ -33,6 +33,8 @@ public final class UndoBar extends HBox {
         getStyleClass().add("undo-bar");
         message.getStyleClass().add("undo-bar-message");
         AppButton undo = AppButton.ghost("Undo", this::undo).icon("restart");
+        // Quiet: the confirm sound plays once the undo is done, and a click before it made two.
+        undo.getStyleClass().add(UiSounds.QUIET);
         AppButton dismiss = AppButton.icon("close", "Dismiss", this::hide);
         getChildren().addAll(message, undo, dismiss);
         setAlignment(Pos.CENTER_LEFT);

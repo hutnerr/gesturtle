@@ -19,10 +19,16 @@ public record TileStyle(TileGrid.Layout layout, boolean fill) {
     /** Very tall or wide pictures are clamped, so one panorama or strip can't swallow a masonry column. */
     private static final double MIN_ASPECT = 0.4, MAX_ASPECT = 2.5;
 
-    /** An area's style: masonry and fill until the user picks otherwise; save() writes both, so a choice sticks. */
+    /**
+     * An area's style: filled (cropped) everywhere until the user picks otherwise, and masonry except in
+     * Playlists, where a playlist reads as an ordered sequence and even squares keep that order easy to follow.
+     * save() writes both, so a choice sticks.
+     */
     public static TileStyle load(SettingDao settings, String area) {
+        String layout = settings.get(layoutKey(area)).orElse(null);
+        TileGrid.Layout fallback = PLAYLISTS.equals(area) ? TileGrid.Layout.SQUARE : TileGrid.Layout.MASONRY;
         return new TileStyle(
-                "square".equals(settings.get(layoutKey(area)).orElse(null)) ? TileGrid.Layout.SQUARE : TileGrid.Layout.MASONRY,
+                "square".equals(layout) ? TileGrid.Layout.SQUARE : "masonry".equals(layout) ? TileGrid.Layout.MASONRY : fallback,
                 !"fit".equals(settings.get(fillKey(area)).orElse(null)));
     }
 

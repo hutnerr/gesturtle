@@ -163,13 +163,13 @@ public class ImportView extends StackPane implements Refreshable {
         batchTagsLabel.setWrapText(true);
         AppButton chooseTags = AppButton.secondary("Choose batch tags…", this::chooseBatchTags).small().icon("tag");
         chooseTags.setTooltip(new javafx.scene.control.Tooltip(
-                "To tag files one at a time, select them and use the tag button (or press T)"));
+                "Added to every file, on top of its own tags. To tag files one at a time, select them and use "
+                        + "the tag button (or press T)."));
         javafx.scene.layout.FlowPane tagsLine = new javafx.scene.layout.FlowPane(12, 8, chooseTags, batchTagsLabel);
         tagsLine.setAlignment(Pos.CENTER_LEFT);
-        Card optionsCard = new Card("Options").add(
-                optionWithHint(tagsLine, "Added to every file, on top of its own tags."),
-                optionWithHint(deleteOriginals,
-                        "Images are always copied into the library. Pasted and linked images have no original."));
+        deleteOriginals.setTooltip(new javafx.scene.control.Tooltip(
+                "Images are always copied into the library. Pasted and linked images have no original."));
+        Card optionsCard = new Card("Options").add(tagsLine, deleteOriginals);
         ResponsiveRow topRow = new ResponsiveRow(900, sourcesCard, optionsCard);
 
         VBox.setVgrow(contentStack, Priority.ALWAYS);
@@ -570,6 +570,9 @@ public class ImportView extends StackPane implements Refreshable {
             }
         }).icon("clipboard");
         paste.setTooltip(new javafx.scene.control.Tooltip("Paste from the clipboard (Ctrl+V)"));
+        // Quiet: pasted files and pictures play the drop sound once staged, a moment later, and an empty
+        // clipboard opens a dialog with its own sound; a click first made two either way.
+        paste.getStyleClass().add(com.gesturtle.ui.common.UiSounds.QUIET);
         return paste;
     }
 
@@ -673,14 +676,6 @@ public class ImportView extends StackPane implements Refreshable {
 
     private void chooseBatchTags() {
         TagPicker.pickMany(library, batchTagIds).ifPresent(this::setBatchTags);
-    }
-
-    /** An Options control with its muted explanation underneath; the control's own text names it, so no label column. */
-    private static VBox optionWithHint(javafx.scene.Node control, String hint) {
-        Label hintLabel = new Label(hint);
-        hintLabel.getStyleClass().add("hint-label");
-        hintLabel.setWrapText(true);
-        return new VBox(6, control, hintLabel);
     }
 
     private void setBatchTags(Set<Integer> ids) {

@@ -19,7 +19,6 @@ import com.gesturtle.ui.components.Toolbar;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
@@ -103,7 +102,7 @@ public class GalleryView extends StackPane implements Refreshable {
         filterBar.setOnChange(f -> {
             currentFilter = f;
             savedViewBar.filterChanged(f);
-            runQuery();
+            runQuery(true);
         });
 
         SegmentedControl<Boolean> modeChoice = new SegmentedControl<Boolean>()
@@ -115,26 +114,11 @@ public class GalleryView extends StackPane implements Refreshable {
         tileSize = readSize(TILE_SIZE_KEY, MIN_TILE_SIZE, MAX_TILE_SIZE, DEFAULT_TILE_SIZE);
         listThumbSize = readSize(LIST_THUMB_KEY, MIN_LIST_THUMB, MAX_LIST_THUMB, DEFAULT_LIST_THUMB);
         style = TileStyle.load(library.settings(), TileStyle.GALLERY);
-        ChoiceBox<SortOrder> sortChoice = new ChoiceBox<>();
-        sortChoice.getItems().setAll(SortOrder.values());
-        sortChoice.setValue(sortOrder);
-        sortChoice.setConverter(new javafx.util.StringConverter<>() {
-            @Override
-            public String toString(SortOrder order) {
-                return order == null ? "" : order.label;
-            }
-
-            @Override
-            public SortOrder fromString(String s) {
-                return null;
-            }
-        });
-        sortChoice.setTooltip(new javafx.scene.control.Tooltip("Sort order"));
-        sortChoice.valueProperty().addListener((o, was, order) -> {
-            if (order == null) return;
+        SortPicker sortRow = new SortPicker(sortOrder);
+        sortRow.setOnChange(order -> {
             sortOrder = order;
             library.settings().set(SORT_KEY, order.name());
-            runQuery();
+            runQuery(true);
         });
 
         layoutChoice.setValue(style.layout());
@@ -171,7 +155,7 @@ public class GalleryView extends StackPane implements Refreshable {
         // Display controls on the left (they shape the grid below, and wrap in a narrow window), actions on
         // what's selected on the right.
         javafx.scene.layout.FlowPane displayControls = new javafx.scene.layout.FlowPane(10, 8,
-                sortChoice, gridOptions, sizeBox, selectionLabel);
+                gridOptions, sizeBox, selectionLabel);
         displayControls.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         displayControls.setPrefWrapLength(2000);
         HBox actions = new HBox(4, editTags, favorite, addToPlaylist, Toolbar.divider(), delete);
@@ -220,15 +204,15 @@ public class GalleryView extends StackPane implements Refreshable {
             return row;
         });
 
-        grid.setPlaceholder(new EmptyState("No images match",
-                "Loosen the filter or import images."));
+        grid.setPlaceholder(new EmptyState("Nothing to show",
+                "No pictures match the conditions above. Remove one, or add pictures on the Import page."));
         table.setPlaceholder(new EmptyState("No images match", null));
         table.getSelectionModel().getSelectedItems().addListener(
                 (javafx.collections.ListChangeListener<ImageRecord>) c -> updateSelectionLabel());
         contentStack.getChildren().add(grid);
 
         filterBar.addToTopRowStart(savedViewBar);
-        VBox center = new VBox(16, new Card().add(filterBar), bulkBar, contentStack);
+        VBox center = new VBox(16, new Card().add(filterBar, sortRow), bulkBar, contentStack);
         VBox.setVgrow(contentStack, Priority.ALWAYS);
         page.setBody(center);
 
@@ -260,10 +244,16 @@ public class GalleryView extends StackPane implements Refreshable {
         runQuery();
     }
 
+    /** Shows the images matching this filter, in place of the current view (Home's "Show in Gallery"). */
+    public void showFilter(Filter filter) {
+        savedViewBar.showFilter(filter);
+    }
+
     @Override
     public void onShown() {
         savedViewBar.refresh();
-        runQuery();
+        // Animated as the page comes in too, even when the results are the same ones already built.
+        runQuery(true);
     }
 
     private void setMode(boolean grid) {
@@ -324,17 +314,26 @@ public class GalleryView extends StackPane implements Refreshable {
     }
 
     private void runQuery() {
+        runQuery(false);
+    }
+
+    /** animate: results the user asked for (a filter, a sort, opening the page), which arrive with a cascade. */
+    private void runQuery(boolean animate) {
         AsyncTask.runDb(
                 () -> library.images().query(currentFilter, sortOrder, null),
                 list -> {
                     // Coming back to the page re-queries; when nothing changed, keep the built tiles (and the
                     // selection) instead of rebuilding them all under the page's entrance.
                     page.setSubtitle(list.size() + (list.size() == 1 ? " image" : " images"));
-                    if (list.equals(results)) return;
+                    if (list.equals(results)) {
+                        if (animate && gridMode) grid.cascadeIn();
+                        return;
+                    }
                     results.setAll(list);
                     gridSelection.clear();
                     table.setItems(results);
-                    grid.setItems(results);
+                    grid.setItems(results, animate && gridMode);
+                    if (animate && !gridMode && TileGrid.ANIMATE_CHANGES.get()) com.gesturtle.ui.common.Motion.fadeIn(table, 200);
                     updateSelectionLabel();
                 },
                 err -> Dialogs.error("Could not load images", err.getMessage()));

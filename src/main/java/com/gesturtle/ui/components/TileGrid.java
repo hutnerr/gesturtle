@@ -140,6 +140,36 @@ public class TileGrid<T> extends StackPane {
         com.gesturtle.ui.common.SmoothScroll.install(scroll, 2.5);
     }
 
+    /**
+     * Whether new results animate in (Settings, Appearance). App-wide and set at startup, like the contour
+     * lines, so every grid follows the one checkbox.
+     */
+    public static final javafx.beans.property.BooleanProperty ANIMATE_CHANGES = new javafx.beans.property.SimpleBooleanProperty(true);
+
+    /**
+     * Replaces the items like setItems, and with animate (and the setting on) the tiles on screen cascade
+     * in, top row first. Only for a new set of results the user asked for: a refresh after an edit would
+     * make the whole page blink for a one-tile change.
+     */
+    public void setItems(List<T> newItems, boolean animate) {
+        setItems(newItems);
+        if (animate) cascadeIn();
+    }
+
+    /** The tiles on screen cascade in, top row first, if the setting is on (e.g. as the page comes into view). */
+    public void cascadeIn() {
+        if (!ANIMATE_CHANGES.get() || nodes.isEmpty()) return;
+        double viewportHeight = scroll.getViewportBounds().getHeight();
+        double top = scroll.getVvalue() * Math.max(0, canvas.getPrefHeight() - viewportHeight);
+        List<Node> onScreen = new ArrayList<>();
+        for (Node node : nodes.values()) {
+            double y = node.getLayoutY();
+            if (y + node.getLayoutBounds().getHeight() >= top && y <= top + viewportHeight) onScreen.add(node);
+        }
+        onScreen.sort(java.util.Comparator.comparingDouble(Node::getLayoutY).thenComparingDouble(Node::getLayoutX));
+        Motion.cascadeIn(onScreen);
+    }
+
     /** Replaces the items, keeping the scroll position. */
     public void setItems(List<T> newItems) {
         items = new ArrayList<>(newItems);

@@ -89,6 +89,23 @@ public class SavedViewBar extends HBox {
         if (listed) reload(choice.getValue());
     }
 
+    /**
+     * Shows a filter that isn't a saved view (Home's "Show in Gallery"), under All images so no view looks
+     * modified. Queued behind the DB thread so it lands after any view-list reload already on its way (the one
+     * a newly built Gallery starts, or the one showing the Gallery starts), which would otherwise put the
+     * previous view's name back over it.
+     */
+    public void showFilter(Filter filter) {
+        AsyncTask.runDb(() -> null, ignored -> {
+            suppressLoad = true;
+            choice.getSelectionModel().select(ALL_IMAGES);
+            suppressLoad = false;
+            filterBar.loadFilter(filter);
+            baseline = FilterCodec.encode(filterBar.buildFilter());
+            syncButtons();
+        }, err -> { });
+    }
+
     /** Call with every filter change, so the modified marker and Update button stay current. */
     public void filterChanged(Filter filter) {
         boolean modified = selected().isPresent() && !FilterCodec.encode(filter).equals(baseline);
@@ -223,8 +240,9 @@ public class SavedViewBar extends HBox {
         String suggested = selected().filter(v -> v.id() > 0).map(SavedView::name).orElse("My view");
         Dialogs.prompt("Save view", "View name", suggested).ifPresent(name -> {
             Filter filter = filterBar.buildFilter();
+            // Now rather than once it's saved: played after the save, it came on top of the OK button's click.
+            com.gesturtle.ui.common.Sounds.play(com.gesturtle.ui.common.Sounds.Sound.CONFIRM);
             AsyncTask.runDb(() -> library.savedViews().create(name, filter), id -> {
-                com.gesturtle.ui.common.Sounds.play(com.gesturtle.ui.common.Sounds.Sound.CONFIRM);
                 baseline = FilterCodec.encode(filter);
                 reload(name);
             }, err -> Dialogs.error("Could not save view", err.getMessage()));

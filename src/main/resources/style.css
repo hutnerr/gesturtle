@@ -8,6 +8,16 @@
  * ImageTile. Screens should compose those rather than add one-off rules here.
  *
  * Palette is gruvbox (light variant) with the yellow as accent.
+ *
+ * Corner radii come from one scale (CSS can't share a size, so it's kept by
+ * hand; Java clips use components.Radius):
+ *   14  surfaces: cards, tables, image and pick tiles, dialogs, panels, bars
+ *   10  controls: buttons, inputs, segmented tracks, choice chips, popups, nav items
+ *    7  parts inside those: segments, list and menu cells, checkboxes, kbd caps,
+ *       tooltips, thumbnails inside a tile
+ *   99  pills and circles: tag chips, badges, scroll thumbs, progress bars
+ * A nested shape is the outer radius minus the padding between them where that
+ * matters (a segment in its track, a filled image in its tile).
  */
 
 .root {
@@ -91,7 +101,7 @@
     -fx-pref-height: 30px;
     -fx-max-width: 30px;
     -fx-max-height: 30px;
-    -fx-background-radius: 6px;
+    -fx-background-radius: 7px;
 }
 
 /* ---------- Typography ---------- */
@@ -256,11 +266,6 @@
     -fx-background-color: transparent;
     -fx-text-fill: -nav-text-selected;
     -fx-font-weight: 600;
-}
-
-.nav .nav-collapse {
-    -fx-font-size: 14px;
-    -fx-padding: 10 16 10 16;
 }
 
 .nav-indicator {
@@ -505,8 +510,8 @@
     -fx-padding: 7 14 7 14;
     -fx-min-height: 38px;
     -fx-font-size: 15px;
-    -fx-background-radius: 9;
-    -fx-border-radius: 9;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
 }
 
 .btn-icon {
@@ -525,9 +530,9 @@
 
 .segmented {
     -fx-background-color: -bg-surface-alt;
-    -fx-background-radius: 11;
+    -fx-background-radius: 10;
     -fx-border-color: -border-subtle;
-    -fx-border-radius: 11;
+    -fx-border-radius: 10;
     -fx-border-width: 1;
     -fx-padding: 3;
     -fx-spacing: 2;
@@ -543,8 +548,8 @@
 .segmented .segment {
     -fx-background-color: transparent;
     -fx-border-color: transparent;
-    -fx-background-radius: 8;
-    -fx-border-radius: 8;
+    -fx-background-radius: 7;
+    -fx-border-radius: 7;
     -fx-padding: 7 18 7 18;
     -fx-min-height: 36px;
     -fx-text-fill: -text-secondary;
@@ -575,8 +580,8 @@
 .segment-indicator {
     -fx-background-color: -segment-selected-bg;
     -fx-border-color: -border-subtle;
-    -fx-background-radius: 8;
-    -fx-border-radius: 8;
+    -fx-background-radius: 7;
+    -fx-border-radius: 7;
 }
 
 /* ---------- Toolbar ---------- */
@@ -725,8 +730,8 @@
     -fx-background-insets: 0;
     -fx-border-color: -border-strong;
     -fx-border-width: 1.5;
-    -fx-border-radius: 6;
-    -fx-background-radius: 6;
+    -fx-border-radius: 7;
+    -fx-background-radius: 7;
     -fx-padding: 4;
 }
 
@@ -805,7 +810,7 @@
     /* JavaFX waits a full second by default, which feels sluggish for icon buttons. */
     -fx-show-delay: 300ms;
     -fx-background-color: -overlay-bg;
-    -fx-background-radius: 8;
+    -fx-background-radius: 7;
     -fx-text-fill: -overlay-text;
     -fx-font-size: 14px;
     -fx-padding: 6 10 6 10;
@@ -828,7 +833,7 @@
     -fx-background-color: transparent;
     -fx-text-fill: -text-primary;
     -fx-padding: 10 14 10 14;
-    -fx-background-radius: 8;
+    -fx-background-radius: 7;
     -fx-font-size: 15px;
 }
 
@@ -995,6 +1000,12 @@
     -fx-background-color: transparent;
 }
 
+/* The square where a vertical and a horizontal bar meet. Modena paints it light grey, which showed as a
+   white dot once both bars appeared (the tag picker in edit mode, say). Transparent, like the tracks. */
+.scroll-pane > .corner, .virtual-flow > .corner, .list-view .corner, .tree-view .corner, .table-view .corner {
+    -fx-background-color: transparent;
+}
+
 .scroll-bar .thumb {
     -fx-background-color: -border-strong;
     -fx-background-radius: 99;
@@ -1042,10 +1053,10 @@
 .dialog-pane.app-dialog {
     -fx-background-color: -bg-surface;
     -fx-background-insets: 16;
-    -fx-background-radius: 16;
+    -fx-background-radius: 14;
     -fx-border-color: -border-strong;
     -fx-border-insets: 16;
-    -fx-border-radius: 16;
+    -fx-border-radius: 14;
     -fx-border-width: 1;
     -fx-padding: 24 24 20 24;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 20, 0.15, 0, 4);
@@ -1236,7 +1247,7 @@
    its own backing so they read over any picture. */
 .staged-card-check {
     -fx-background-color: -overlay-bg;
-    -fx-background-radius: 8;
+    -fx-background-radius: 7;
     -fx-padding: 5;
     -fx-cursor: hand;
 }
@@ -1310,7 +1321,7 @@
 /* Big and a little see-through so it reads from a drawing desk without covering much of the image. */
 .image-timer {
     -fx-background-color: -overlay-bg;
-    -fx-background-radius: 16;
+    -fx-background-radius: 14;
     -fx-text-fill: -overlay-text;
     -fx-font-size: 44px;
     -fx-font-weight: 700;
@@ -1428,6 +1439,111 @@
     -fx-font-size: 14px;
     -fx-font-weight: 600;
     -fx-text-fill: -text-secondary;
+}
+
+/* ---------- Home picker ---------- */
+
+.home-section-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: 600;
+}
+
+/* Subject and time tiles: big picks you can't miss, selected = accent ring. */
+.pick-tile {
+    -fx-background-color: -bg-surface;
+    -fx-background-radius: 14;
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 8;
+    -fx-cursor: hand;
+}
+
+.pick-tile:hover {
+    -fx-border-color: -border-strong;
+}
+
+/* The same selected look as a Gallery tile. The thicker border comes out of the padding (8 + 1 = 6.5 + 2.5),
+   so a selected tile stays the same size and its neighbours don't shift. */
+.pick-tile:selected {
+    -fx-background-color: -accent-soft;
+    -fx-border-color: -accent;
+    -fx-border-width: 2.5;
+    -fx-padding: 6.5;
+}
+
+.pick-tile:focus-visible {
+    -fx-border-color: -accent-hover;
+}
+
+.subject-tile-picture {
+    -fx-background-color: -bg-surface-alt;
+    -fx-background-radius: 7;
+}
+
+.subject-tile-name {
+    -fx-font-size: 15px;
+    -fx-font-weight: 600;
+    -fx-padding: 0 4 0 4;
+}
+
+.subject-tile-count {
+    -fx-font-size: 13px;
+    -fx-text-fill: -text-tertiary;
+    -fx-padding: 0 4 2 4;
+}
+
+.home-start-bar {
+    -fx-background-color: -bg-surface;
+    -fx-border-color: -border-subtle transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+
+.home-summary {
+    -fx-font-size: 16px;
+    -fx-text-fill: -text-primary;
+}
+
+.home-start {
+    -fx-font-size: 18px;
+    -fx-padding: 14 28 14 28;
+}
+
+/* The info icon FormRow.tip puts after a label: a quiet sign the row explains itself on hover. */
+.form-label-info .icon-shape {
+    -fx-fill: -text-tertiary;
+}
+
+/* ---------- ChoiceButtons ----------
+   Fixed choices (count, time, sort) as a wrapping row of chips instead of a dropdown. */
+
+.choice-chip {
+    -fx-background-color: -bg-surface-alt;
+    -fx-background-radius: 10;
+    -fx-border-color: transparent;
+    -fx-border-radius: 10;
+    -fx-border-width: 1.5;
+    -fx-padding: 7 16 7 16;
+    -fx-min-height: 36px;
+    -fx-font-size: 15px;
+    -fx-text-fill: -text-secondary;
+    -fx-cursor: hand;
+}
+
+.choice-chip:hover {
+    -fx-text-fill: -text-primary;
+    -fx-border-color: -border-strong;
+}
+
+.choice-chip:selected {
+    -fx-background-color: -accent-soft;
+    -fx-border-color: -accent;
+    -fx-text-fill: -text-primary;
+    -fx-font-weight: 600;
+}
+
+.choice-chip:focus-visible {
+    -fx-border-color: -accent-hover;
 }
 
 /* ---------- Tag colors ---------- */
@@ -1549,7 +1665,7 @@
 
 .playlist-cover {
     -fx-background-color: -bg-surface-alt;
-    -fx-background-radius: 6;
+    -fx-background-radius: 7;
 }
 
 /* ---------- Settings ---------- */
@@ -1609,9 +1725,9 @@
 
 .undo-bar {
     -fx-background-color: -bg-surface;
-    -fx-background-radius: 12;
+    -fx-background-radius: 14;
     -fx-border-color: -border-strong;
-    -fx-border-radius: 12;
+    -fx-border-radius: 14;
     -fx-border-width: 1;
     -fx-padding: 8 8 8 18;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 20, 0.15, 0, 4);

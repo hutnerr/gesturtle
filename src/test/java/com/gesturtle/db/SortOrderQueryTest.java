@@ -60,6 +60,7 @@ class SortOrderQueryTest {
         // Never-practiced images come first when looking for the least recently practiced.
         assertEquals(Set.of(delta, bravo), Set.copyOf(order(SortOrder.LEAST_RECENTLY_PRACTICED).subList(0, 2)));
         assertEquals(charlie, order(SortOrder.LARGEST).get(0));
+        assertEquals(List.of(alpha, bravo, delta, charlie), order(SortOrder.SMALLEST));
         assertEquals(4, order(SortOrder.RANDOM).size());
     }
 

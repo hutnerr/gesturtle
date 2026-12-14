@@ -238,7 +238,7 @@ public class PracticeView extends BorderPane {
         timeline.play();
     }
 
-    /** Remembers this spec for Home's "Quick start" and, if it came from a preset, bumps its use stats. */
+    /** Remembers this spec for Home's "Same as last time" card and, if it came from a preset, bumps its use stats. */
     private void recordSessionStart() {
         String encoded = SessionSpecCodec.encode(spec);
         Integer presetId = spec.presetId();

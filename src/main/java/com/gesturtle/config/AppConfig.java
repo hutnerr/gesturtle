@@ -28,6 +28,8 @@ public class AppConfig {
     public Double soundVolume = 0.7;
     /** Hide the faint contour-line pattern behind pages and the sidebar; same "off" convention. */
     public boolean topographyOff = false;
+    /** Don't animate new results into the Gallery; same "off" convention. */
+    public boolean galleryAnimationOff = false;
     /** The contour lines' opacity. Boxed so ConfigStore can tell an older config (null) from a saved value. */
     public Double topographyOpacity = 0.06;
     /** Show the sidebar as a narrow icon-only rail, to give the pages more width. */
@@ -54,6 +56,7 @@ public class AppConfig {
         soundVolume = defaults.soundVolume;
         topographyOff = defaults.topographyOff;
         topographyOpacity = defaults.topographyOpacity;
+        galleryAnimationOff = defaults.galleryAnimationOff;
         practiceAlwaysOnTop = defaults.practiceAlwaysOnTop;
         navCollapsed = defaults.navCollapsed;
         shortcuts = defaults.shortcuts;

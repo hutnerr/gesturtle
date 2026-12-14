@@ -8,7 +8,12 @@ import java.util.Locale;
 import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 
-/** Renders a Filter as a short human-readable string for filter-bar chips and HUDs. */
+/**
+ * Renders a Filter as a short human-readable string for filter-bar chips and
+ * HUDs. It reads as a plain sentence fragment ("tagged hands and not
+ * practiced in 7 days") rather than query syntax, since the people reading it
+ * think in pictures, not boolean operators.
+ */
 public class FilterSummary {
     private static final long DAY_MILLIS = 24L * 60 * 60 * 1000;
 
@@ -26,19 +31,19 @@ public class FilterSummary {
             case Filter.DetailPredicate p -> (p.field() == Filter.DetailField.CREDIT ? "credit" : "notes")
                     + (p.text().isBlank() ? " not empty" : " contains \"" + p.text() + "\"");
             case Filter.ImportedBetweenPredicate p -> describeImportedBetween(p);
-            case Filter.ImportedWithinPredicate p -> "imported in last " + days(p.durationMillis()) + "d";
-            case Filter.NotSeenSincePredicate p -> "not seen in " + days(p.durationMillis()) + "d";
+            case Filter.ImportedWithinPredicate p -> "imported in the last " + plural(days(p.durationMillis()), "day");
+            case Filter.NotSeenSincePredicate p -> "not practiced in " + plural(days(p.durationMillis()), "day");
             case Filter.SeenCountPredicate p -> describeSeenCount(p);
             case Filter.FormatPredicate p -> p.format().toUpperCase(Locale.ROOT);
             case Filter.OrientationPredicate p -> p.orientation().name().toLowerCase(Locale.ROOT);
-            case Filter.TagPredicate p -> "tag:" + tagName.apply(p.tagId()) + (p.includeDescendants() ? "+" : "");
-            case Filter.Not n -> "NOT " + describe(n.child(), tagName);
+            case Filter.TagPredicate p -> "tagged " + tagName.apply(p.tagId()) + (p.includeDescendants() ? " (or a sub-tag)" : "");
+            case Filter.Not n -> "not " + describe(n.child(), tagName);
             case Filter.And a -> a.children().stream()
                     .map(c -> group(c, tagName))
-                    .collect(Collectors.joining(" AND "));
+                    .collect(Collectors.joining(" and "));
             case Filter.Or o -> o.children().stream()
                     .map(c -> group(c, tagName))
-                    .collect(Collectors.joining(" OR "));
+                    .collect(Collectors.joining(" or "));
         };
     }
 
@@ -49,17 +54,22 @@ public class FilterSummary {
     }
 
     private static String describeSeenCount(Filter.SeenCountPredicate p) {
-        return "seen " + symbol(p.comparison()) + " " + p.count() + "×";
+        return "practiced " + phrase(p.comparison()) + " " + plural(p.count(), "time");
     }
 
-    private static String symbol(Filter.Comparison comparison) {
+    /** Words rather than ≤/≥, which read as math to people who don't live in spreadsheets. */
+    private static String phrase(Filter.Comparison comparison) {
         return switch (comparison) {
-            case LT -> "<";
-            case LE -> "≤";
-            case EQ -> "=";
-            case GE -> "≥";
-            case GT -> ">";
+            case LT -> "fewer than";
+            case LE -> "at most";
+            case EQ -> "exactly";
+            case GE -> "at least";
+            case GT -> "more than";
         };
+    }
+
+    private static String plural(long n, String noun) {
+        return n + " " + noun + (n == 1 ? "" : "s");
     }
 
     private static String describeImportedBetween(Filter.ImportedBetweenPredicate p) {

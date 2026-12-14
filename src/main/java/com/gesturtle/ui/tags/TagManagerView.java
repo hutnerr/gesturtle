@@ -33,14 +33,14 @@ public class TagManagerView extends Page implements Refreshable {
     private final TreeView<Tag> treeView = new TreeView<>();
     private final TagActions actions;
     private final EmptyState emptyState = new EmptyState("No tags yet",
-            "Organize references, e.g. figure › hands.");
+            "Tags sort your pictures by subject, like figure › hands, so you can practice one thing at a time.");
 
     public TagManagerView(LibraryService library) {
         super("Tags");
         this.library = library;
         this.actions = new TagActions(library, this::refresh);
         getStyleClass().add("tag-manager-view");
-        setSubtitle("Drag to reparent, right-click for options.");
+        setSubtitle("Drag a tag onto another to put it inside. Right-click a tag for more.");
         setActions(AppButton.primary("New tag", () -> actions.createChild(null)).icon("plus"));
 
         treeView.setShowRoot(false);

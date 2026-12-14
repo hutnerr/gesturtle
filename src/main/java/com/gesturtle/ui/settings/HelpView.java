@@ -40,8 +40,9 @@ public class HelpView extends Page {
                         buildImportTopic(),
                         topic("2. Tag", "Select images in the Gallery and tag them by subject, pose, or anything else "
                                 + "you'll want to practice from later."),
-                        topic("3. Practice", "Choose images by tag on the Practice page, set a timer, and start. Save "
-                                + "a setup as a preset to start it from Home.")),
+                        topic("3. Practice", "On Home, pick a subject, a time, and how many images, then press Start "
+                                + "drawing. For more control (filters, breaks, memory drawing), set up a session on the "
+                                + "Practice page and save it as a preset to start it from Home.")),
                 section("Good to know", 2,
                         topic("Drop or paste anywhere", "Drag files, folders, or an image from your browser onto "
                                 + "any page, or press Ctrl+V, to send them to Import. Images from a link are credited to it."),

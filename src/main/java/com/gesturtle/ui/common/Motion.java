@@ -128,6 +128,31 @@ public final class Motion {
         play(node, both, true);
     }
 
+    /**
+     * Fades and grows each node in, one after another in list order, for a set of results arriving (the
+     * Gallery after a filter change). The stagger is capped so a full screen of tiles is done in well under
+     * half a second; past the cap the rest come in together. Scale rather than a rise, because tiles use
+     * translateY for their hover lift.
+     */
+    public static void cascadeIn(java.util.List<? extends Node> nodes) {
+        for (int i = 0; i < nodes.size(); i++) {
+            Node node = nodes.get(i);
+            node.setOpacity(0);
+            node.setScaleX(0.94);
+            node.setScaleY(0.94);
+            FadeTransition fade = new FadeTransition(Duration.millis(240), node);
+            fade.setToValue(1);
+            fade.setInterpolator(EASE_OUT);
+            ScaleTransition grow = new ScaleTransition(Duration.millis(240), node);
+            grow.setToX(1);
+            grow.setToY(1);
+            grow.setInterpolator(EASE_OUT);
+            ParallelTransition both = new ParallelTransition(fade, grow);
+            both.setDelay(Duration.millis(16 * Math.min(i, 14)));
+            play(node, both, true);
+        }
+    }
+
     public static void fadeIn(Node node, double millis) {
         node.setOpacity(0);
         FadeTransition fade = new FadeTransition(Duration.millis(millis), node);

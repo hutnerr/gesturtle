@@ -4,6 +4,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -68,6 +69,25 @@ public class FormRow extends HBox {
         hint.getStyleClass().add("hint-label");
         hint.setWrapText(true);
         right.getChildren().add(hint);
+        return this;
+    }
+
+    /**
+     * Explains the row on hover instead of in a line of text under it, for
+     * notes about what a setting does rather than something to read before
+     * using it. A small info icon after the label shows there's more to
+     * read, and the whole row answers to the hover, not just the icon.
+     */
+    public FormRow tip(String text) {
+        Tooltip tooltip = new Tooltip(text);
+        tooltip.setWrapText(true);
+        tooltip.setMaxWidth(360);
+        Tooltip.install(this, tooltip);
+        Icon info = new Icon("info", 14);
+        info.getStyleClass().add("form-label-info");
+        labelNode.setGraphic(info);
+        labelNode.setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
+        labelNode.setGraphicTextGap(6);
         return this;
     }
 

@@ -1,3 +1,20 @@
+# What's new in 1.2.0
+
+- **Pick and draw from Home**: below your presets, choose a subject (Everything, Favorites, any tag or playlist, each shown with its newest image), a time and how many images, then press Start drawing. The bar at the bottom says what you'll get, e.g. "10 pictures of hands · 1 min each · about 10 minutes in all", and Home remembers your picks for next time.
+- **Choose subjects**: pick which tags and playlists appear on Home with Choose subjects… at the top of the page.
+- **Right-click a subject on Home**: Show in Gallery opens the Gallery filtered to that tag (or your favorites), Open in Playlists opens that playlist, and Hide from Home takes it off the page.
+- **Buttons instead of dropdowns**: on the Practice page, image count and time per image are now buttons, with Custom… for anything else. The format and orientation values in filter conditions are buttons too.
+- **Simpler Gallery sorting**: choose what to sort by, then which way (Newest first or Oldest first, A–Z or Z–A, and so on). There's a new Smallest file order too.
+- **Gallery animation**: when you open the Gallery or change the filter or sort, the images fade in one after another. Turn it off under Settings, Appearance.
+- **Plainer wording**: filters read as phrases ("tagged hands and not practiced in 7 days"), times read "30 sec" and "2 min", and the Practice page says Tags & search, In order, Next image, and Multi-part session. Error messages say what to do next.
+- **Hover for help**: explanations of what a setting does are now tooltips, marked with a small info icon, instead of lines of text under the setting.
+- **Fixed double sounds**: Undo, saving a Gallery view and Paste no longer play a click on top of their own sound. Picking one of several options plays the same switch sound everywhere.
+- **Tidier Settings**: the one-line Gallery, Import and Practice cards are now one General card, and Backup is part of the Library card.
+- **Collapse matches the sidebar**: the Collapse button at the bottom of the sidebar is now the same size as the other items.
+- **Consistent corners**: cards, buttons, inputs, menus and image tiles now share one set of corner roundings, and selected cards on Home look the same as selected images in the Gallery.
+- **Narrow windows**: page buttons move under the title instead of squeezing it, and the "When time is up" choices wrap.
+- **A different picture per card**: each subject card on Home shows its own newest picture, so a tag and its sub-tag no longer show the same one.
+
 # What's new in 1.1.1
 
 - **Fixed a stale playlist checkbox in edit mode**: after adding an image to a playlist and moving on, a tick could linger on the next images.

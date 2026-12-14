@@ -188,7 +188,15 @@ public class PlaylistView extends StackPane implements Refreshable {
 
     @Override
     public void onShown() {
-        refresh();
+        refresh(null);
+    }
+
+    /**
+     * Selects this playlist (Home's "Open in Playlists"). Through a refresh of its own, queued after the one
+     * showing the page starts, so that one's "keep what was selected" can't win.
+     */
+    public void showPlaylist(int playlistId) {
+        refresh(playlistId);
     }
 
     private void setStyle(TileStyle newStyle) {
@@ -201,7 +209,13 @@ public class PlaylistView extends StackPane implements Refreshable {
     }
 
     private void refresh() {
-        Playlist previouslySelected = playlistList.getSelectionModel().getSelectedItem();
+        refresh(null);
+    }
+
+    /** selectId picks the playlist to select; null keeps the current one. */
+    private void refresh(Integer selectId) {
+        Playlist previous = playlistList.getSelectionModel().getSelectedItem();
+        Integer keepId = selectId != null ? selectId : previous == null ? null : previous.id();
         record Listing(List<Playlist> playlists, java.util.Map<Integer, ImageRecord> covers) {
         }
         AsyncTask.runDb(
@@ -217,8 +231,8 @@ public class PlaylistView extends StackPane implements Refreshable {
                     List<Playlist> list = listing.playlists();
                     covers = listing.covers();
                     playlistList.getItems().setAll(list);
-                    Playlist toSelect = previouslySelected == null ? null : list.stream()
-                            .filter(p -> p.id() == previouslySelected.id()).findFirst().orElse(null);
+                    Playlist toSelect = keepId == null ? null : list.stream()
+                            .filter(p -> p.id() == keepId).findFirst().orElse(null);
                     if (toSelect != null) {
                         playlistList.getSelectionModel().select(toSelect);
                     } else if (!list.isEmpty()) {
@@ -425,8 +439,8 @@ public class PlaylistView extends StackPane implements Refreshable {
         thumb.widthProperty().addListener((o, a, w) -> cropSquare(view));
         cropSquare(view);
         javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(COVER_SIZE, COVER_SIZE);
-        clip.setArcWidth(12);
-        clip.setArcHeight(12);
+        clip.setArcWidth(com.gesturtle.ui.components.Radius.arc(com.gesturtle.ui.components.Radius.INNER));
+        clip.setArcHeight(com.gesturtle.ui.components.Radius.arc(com.gesturtle.ui.components.Radius.INNER));
         view.setClip(clip);
         box.getChildren().add(view);
         return box;

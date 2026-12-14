@@ -62,6 +62,7 @@ public class GesturtleApp extends Application {
         Sounds.preload();
         Shortcuts.load(config.shortcuts);
         Topography.SHOWN.set(!config.topographyOff);
+        com.gesturtle.ui.components.TileGrid.ANIMATE_CHANGES.set(!config.galleryAnimationOff);
         Topography.OPACITY.set(config.topographyOpacity);
 
         String libraryRoot = resolveLibraryRoot(stage);
@@ -159,7 +160,12 @@ public class GesturtleApp extends Application {
             practice.get().resume(snapshot);
             shell.show("practice");
         };
-        HomeView homeView = new HomeView(library, startSession, editPreset, resumeSession);
+        // Home's right-click menu: a subject where it lives.
+        Consumer<com.gesturtle.filter.Filter> showInGallery = filter ->
+                ((GalleryView) shell.show("gallery")).showFilter(filter);
+        Consumer<Integer> openPlaylist = playlistId ->
+                ((PlaylistView) shell.show("playlists")).showPlaylist(playlistId);
+        HomeView homeView = new HomeView(library, startSession, editPreset, resumeSession, showInGallery, openPlaylist);
 
         shell.registerView("home", "Home", "home", () -> homeView);
         shell.registerView("gallery", "Gallery", "gallery", () -> new GalleryView(library));
@@ -264,9 +270,11 @@ public class GesturtleApp extends Application {
             return config.libraryRoot;
         }
         Dialogs.info("Welcome to Gesturtle",
-                "Choose a folder for your library.");
+                "Gesturtle keeps copies of your reference images, and everything you note about them, in one "
+                        + "folder on your computer.\n\nOn the next screen, pick or create an empty folder for it, "
+                        + "for example a new \"Gesturtle\" folder in your Pictures folder.");
         DirectoryChooser chooser = new DirectoryChooser();
-        chooser.setTitle("Choose a library folder");
+        chooser.setTitle("Choose a folder for your library");
         File chosen = chooser.showDialog(stage);
         if (chosen == null) {
             return null;
