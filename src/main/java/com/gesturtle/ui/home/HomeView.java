@@ -153,7 +153,7 @@ public class HomeView extends Page implements Refreshable {
         countChoice.setValue(10);
         countChoice.onChange(v -> updateSummary());
 
-        startButton = AppButton.primary("Start drawing", this::start).trailingIcon("arrow-right");
+        startButton = AppButton.primary("Start practice", this::start).trailingIcon("arrow-right");
         startButton.getStyleClass().add("home-start");
         summary.getStyleClass().add("home-summary");
         summary.setWrapText(true);

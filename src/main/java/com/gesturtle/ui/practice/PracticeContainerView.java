@@ -66,7 +66,7 @@ public class PracticeContainerView extends StackPane implements Refreshable {
         showSetup(new SessionSetupView(library, this::startSpec, playlistId));
     }
 
-    /** Opens setup with "Tags & search" as the source and these conditions loaded (the Gallery's "Practice" button). */
+    /** Opens setup with "Tags & search" as the source and these conditions loaded (the Gallery's "Start practice" button). */
     public void showSetupWithFilter(com.gesturtle.filter.Filter filter) {
         SessionSetupView setup = new SessionSetupView(library, this::startSpec);
         setup.loadFilter(filter);

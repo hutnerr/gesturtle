@@ -94,7 +94,7 @@ public class GalleryView extends StackPane implements Refreshable {
     private TableColumn<ImageRecord, ImageRecord> thumbCol;
     private final java.util.function.Consumer<Filter> onPractice;
 
-    /** onPractice opens Practice setup with the given filter as the source (the header's "Practice" button). */
+    /** onPractice opens Practice setup with the given filter as the source (the header's "Start practice" button). */
     public GalleryView(LibraryService library, java.util.function.Consumer<Filter> onPractice) {
         this.library = library;
         this.onPractice = onPractice;
@@ -146,7 +146,7 @@ public class GalleryView extends StackPane implements Refreshable {
         HBox sizeBox = new HBox(8, smallIcon, sizeSlider, bigIcon);
         sizeBox.setAlignment(javafx.geometry.Pos.CENTER);
         sizeBox.getStyleClass().add("tile-size-control");
-        AppButton practice = AppButton.primary("Practice", () -> this.onPractice.accept(currentFilter)).icon("brush");
+        AppButton practice = AppButton.primary("Start practice", () -> this.onPractice.accept(currentFilter)).trailingIcon("arrow-right");
         practice.setTooltip(new javafx.scene.control.Tooltip("Set up a practice session with the images shown here"));
         page.setActions(AppButton.icon("refresh", "Refresh (F5)", this::runQuery), modeChoice, practice);
 

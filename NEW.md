@@ -1,6 +1,6 @@
 # What's new in 1.2.0
 
-- **Pick and draw from Home**: below your presets, choose a subject (Everything, Favorites, any tag or playlist, each shown with its newest image), a time and how many images, then press Start drawing. The bar at the bottom says what you'll get, e.g. "10 pictures of hands · 1 min each · about 10 minutes in all", and Home remembers your picks for next time.
+- **Pick and draw from Home**: below your presets, choose a subject (Everything, Favorites, any tag or playlist, each shown with its newest image), a time and how many images, then press Start practice. The bar at the bottom says what you'll get, e.g. "10 pictures of hands · 1 min each · about 10 minutes in all", and Home remembers your picks for next time.
 - **Choose subjects**: pick which tags and playlists appear on Home with Choose subjects… at the top of the page.
 - **Right-click a subject on Home**: Show in Gallery opens the Gallery filtered to that tag (or your favorites), Open in Playlists opens that playlist, and Hide from Home takes it off the page.
 - **Buttons instead of dropdowns**: on the Practice page, image count and time per image are now buttons, with Custom… for anything else. The format and orientation values in filter conditions are buttons too.
@@ -14,7 +14,7 @@
 - **Consistent corners**: cards, buttons, inputs, menus and image tiles now share one set of corner roundings, and selected cards on Home look the same as selected images in the Gallery.
 - **Narrow windows**: page buttons move under the title instead of squeezing it, and the "When time is up" choices wrap.
 - **A different picture per card**: each subject card on Home shows its own newest picture, so a tag and its sub-tag no longer show the same one.
-- **Practice from the Gallery**: the new Practice button at the top of the Gallery opens the Practice page with the images you're looking at, using Tags & search and the Gallery's current conditions.
+- **Practice from the Gallery**: the new Start practice button at the top of the Gallery opens the Practice page with the images you're looking at, using Tags & search and the Gallery's current conditions.
 - **Gallery views follow your filter**: the view box now names what you're actually looking at. Clearing every condition shows All images, a filter that matches a saved view shows that view, and anything else shows Custom. A view you've edited keeps its name (marked modified) so Update still saves into it.
 
 # What's new in 1.1.1
