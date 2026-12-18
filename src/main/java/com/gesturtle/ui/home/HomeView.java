@@ -507,19 +507,24 @@ public class HomeView extends Page implements Refreshable {
 
         TilePicture(Image image, double coverAspect, TileStyle style, Node placeholder) {
             this.coverAspect = coverAspect;
-            getStyleClass().add("subject-tile-picture");
+            // The rounded clip sits on an inner pane so this one can cache the clipped result: a node's
+            // own clip is applied outside its cache, re-masked on every repaint (see ImageTile).
+            StackPane inner = new StackPane();
+            inner.getStyleClass().add("subject-tile-picture");
             double arc = com.gesturtle.ui.components.Radius.arc(com.gesturtle.ui.components.Radius.INNER);
             clip.setArcWidth(arc);
             clip.setArcHeight(arc);
-            setClip(clip);
+            inner.setClip(clip);
+            setCache(true);
+            getChildren().add(inner);
             view = image == null ? null : new ImageView(image);
             if (view != null) {
                 view.setSmooth(true);
-                getChildren().add(view);
+                inner.getChildren().add(view);
                 // The thumbnail may still be decoding in the background; crop once its size is known.
                 image.widthProperty().addListener((o, a, b) -> crop());
             }
-            if (placeholder != null) getChildren().add(placeholder);
+            if (placeholder != null) inner.getChildren().add(placeholder);
             setStyle(style);
         }
 

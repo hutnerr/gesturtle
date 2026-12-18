@@ -20,7 +20,9 @@ import javafx.util.Duration;
  * Each helper stops the previous animation it started on the same node, so
  * rapid input never stacks transitions. Big or clipped nodes (pages, tiles)
  * are bitmap-cached while they fade, slide, or scale, so each frame is one
- * texture draw instead of a re-render of everything inside them.
+ * texture draw instead of a re-render of everything inside them, unless
+ * something inside starts moving too, which would invalidate that bitmap
+ * every frame.
  */
 public final class Motion {
     /** Fast start, gentle stop. For fades and slides that shouldn't bounce. */
@@ -422,6 +424,7 @@ public final class Motion {
     private static void play(Node node, Animation animation, boolean cache) {
         Object previous = node.getProperties().put(RUNNING_KEY, animation);
         if (previous instanceof Animation p) p.stop();
+        uncacheAncestors(node);
         if (cache) {
             if (!(node.getProperties().get(CACHE_KEY) instanceof CacheState)) {
                 node.getProperties().put(CACHE_KEY, new CacheState(node.isCache(), node.getCacheHint()));
@@ -437,6 +440,18 @@ public final class Motion {
             restoreCache(node);
         }
         animation.play();
+    }
+
+    /**
+     * A cached node re-renders its whole bitmap whenever anything inside it
+     * changes, so a page caching itself for its entrance while its tiles
+     * cascade or lift under the pointer would redraw the page twice a frame
+     * (into the cache, then the cache). Its entrance runs uncached instead.
+     */
+    private static void uncacheAncestors(Node node) {
+        for (Node p = node.getParent(); p != null; p = p.getParent()) {
+            if (p.getProperties().containsKey(CACHE_KEY)) restoreCache(p);
+        }
     }
 
     private static void restoreCache(Node node) {

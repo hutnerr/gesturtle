@@ -442,6 +442,8 @@ public class PlaylistView extends StackPane implements Refreshable {
         clip.setArcWidth(com.gesturtle.ui.components.Radius.arc(com.gesturtle.ui.components.Radius.INNER));
         clip.setArcHeight(com.gesturtle.ui.components.Radius.arc(com.gesturtle.ui.components.Radius.INNER));
         view.setClip(clip);
+        // Cached above the rounded clip, so it isn't re-masked on every repaint (see ImageTile).
+        box.setCache(true);
         box.getChildren().add(view);
         return box;
     }

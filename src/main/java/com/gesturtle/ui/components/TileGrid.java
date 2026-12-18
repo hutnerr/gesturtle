@@ -88,6 +88,10 @@ public class TileGrid<T> extends StackPane {
     private Timeline glide;
     private static final Duration GLIDE = Duration.millis(240);
     private Node placeholder;
+    /** The tallest tile, so a binary search on tops can't miss one reaching down into view. */
+    private double tallest;
+    /** refreshVisible's scratch set, kept to save an allocation per scroll frame. */
+    private final Set<Object> wanted = new HashSet<>();
 
     @FunctionalInterface
     public interface TileFactory<T> {
@@ -344,6 +348,9 @@ public class TileGrid<T> extends StackPane {
                 java.util.Arrays.fill(columnBottoms, columnBottoms[column]);
             }
         }
+        double max = 0;
+        for (double h : hs) max = Math.max(max, h);
+        tallest = max;
         double contentHeight = 0;
         for (double bottom : columnBottoms) contentHeight = Math.max(contentHeight, bottom);
         canvas.setPrefHeight(contentHeight + EDGE * 2 - (n > 0 ? gap : 0));
@@ -378,8 +385,13 @@ public class TileGrid<T> extends StackPane {
         double from = top - viewportHeight;
         double to = top + viewportHeight * 2;
 
-        Set<Object> wanted = new HashSet<>();
-        for (int i = 0; i < items.size(); i++) {
+        Set<Object> wanted = this.wanted;
+        wanted.clear();
+        // Called every frame of a scroll, so only the slots near the viewport are visited, not all
+        // of a 10k library. Tops never decrease in item order (each item goes into the shortest
+        // column, and that only gets longer), give or take the half pixel computeLayout allows.
+        int n = items.size();
+        for (int i = firstAtOrBelow(from - tallest - 1); i < n && ys[i] <= to + 1; i++) {
             if (ys[i] + hs[i] < from || ys[i] > to) continue;
             T item = items.get(i);
             Object key = keyOf.apply(item);
@@ -406,6 +418,17 @@ public class TileGrid<T> extends StackPane {
             glideFrom.remove(entry.getKey());
             return true;
         });
+    }
+
+    /** The first item whose top is at or below y (binary search over the near-sorted tops). */
+    private int firstAtOrBelow(double y) {
+        int lo = 0, hi = ys.length;
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            if (ys[mid] < y) lo = mid + 1;
+            else hi = mid;
+        }
+        return lo;
     }
 
     /** Moves a built tile to item i's slot; false if it can't take that slot's size and must be rebuilt. */

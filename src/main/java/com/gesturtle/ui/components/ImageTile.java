@@ -4,6 +4,7 @@ import com.gesturtle.ui.common.Motion;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
@@ -67,7 +68,13 @@ public class ImageTile extends StackPane implements TileGrid.Resizable {
         watch(thumbnail);
         setTileSize(width, height);
 
-        getChildren().add(imageView);
+        // A rounded clip makes Prism draw the picture offscreen and mask it on every repaint, and
+        // while the grid scrolls every tile repaints every frame. Cached by a parent (a node's own
+        // clip is applied outside its cache), the masked picture is one texture draw instead.
+        // Only the picture, so the tile's overlays keep LCD text.
+        Group picture = new Group(imageView);
+        picture.setCache(true);
+        getChildren().add(picture);
         Motion.hoverLift(this, 3);
     }
 
@@ -155,9 +162,14 @@ public class ImageTile extends StackPane implements TileGrid.Resizable {
             star.setGraphic(new Icon(state[0] ? "favorite-filled" : "favorite", 15));
             star.getStyleClass().remove("on");
             if (state[0]) star.getStyleClass().add("on");
-            star.setTooltip(new Tooltip(state[0] ? "Unfavorite" : "Favorite"));
+            // Swapped only once a tooltip exists: a grid builds a row of tiles per frame while it
+            // scrolls, so each tile's tooltip waits until the pointer first reaches its star.
+            if (star.getTooltip() != null) star.setTooltip(new Tooltip(state[0] ? "Unfavorite" : "Favorite"));
         };
         sync.run();
+        star.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_ENTERED, e -> {
+            if (star.getTooltip() == null) star.setTooltip(new Tooltip(state[0] ? "Unfavorite" : "Favorite"));
+        });
         star.setOnMousePressed(e -> {
             e.consume();
             state[0] = !state[0];
