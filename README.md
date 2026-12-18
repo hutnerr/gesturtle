@@ -99,6 +99,9 @@ The project is licensed under the [GNU General Public License v3.0](LICENSE). Th
 
 - **["UI SFX Vol.1 - Lite"](https://inaruna3565.itch.io/ui-sfx-vol-1-lite)** by inaruna3565 - Royalty-free, may be shipped inside the app but not redistributed as files
 - **[Gruvbox](https://github.com/morhetz/gruvbox)** by Pavel Pertsev - MIT
+- **[Catppuccin](https://github.com/catppuccin/catppuccin)** by Catppuccin - MIT (Copyright (c) 2021 Catppuccin)
+- **[Dracula](https://github.com/dracula/dracula-theme)** by Dracula Theme - MIT (Copyright (c) 2023 Dracula Theme)
+- **[Nord](https://github.com/nordtheme/nord)** by Sven Greb - MIT (Copyright (c) 2016-present Sven Greb)
 - **[JetBrains Mono](https://www.jetbrains.com/lp/mono/)** by JetBrains - SIL Open Font License
 - **Icons** from [SVG Repo](https://www.svgrepo.com), [Lucide](https://lucide.dev) (ISC), [Material Icons](https://fonts.google.com/icons) by Google (Apache 2.0), and 16pxls by Paul Mackenzie (CC BY-SA 4.0)
 - **Screenshot artwork and the example library** are public domain works by Degas, Seurat, Sargent, Hokusai, Hiroshige, Audubon, and others, from the open access collections of [The Metropolitan Museum of Art](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) and [The Art Institute of Chicago](https://www.artic.edu/open-access/open-access-images) (CC0)

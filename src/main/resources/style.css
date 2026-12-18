@@ -7,7 +7,9 @@
  * Card, FormRow, AppButton, SegmentedControl, Toolbar, Chip, EmptyState,
  * ImageTile. Screens should compose those rather than add one-off rules here.
  *
- * Palette is gruvbox (light variant) with the yellow as accent.
+ * Palette is gruvbox (light variant) with the yellow as accent. Other
+ * themes (see ui.common.Theme) layer a file from themes/ on top that
+ * redefines every token in the .root block below.
  *
  * Corner radii come from one scale (CSS can't share a size, so it's kept by
  * hand; Java clips use components.Radius):
@@ -55,6 +57,8 @@
     /* Overlays sit on a dark scrim in both themes, so they keep light text and the bright yellow. */
     -overlay-text:        #fbf1c7;
     -overlay-favorite:    #fabd2f;
+    /* The timer's last seconds over the image: -warning is tuned for the page background, not the scrim. */
+    -overlay-urgent:      #fe8019;
     /* Tag colors: gruvbox's faded hues, dark enough to read as text on cream. */
     -tag-red:             #9d0006;
     -tag-orange:          #af3a03;
@@ -1329,9 +1333,8 @@
     -fx-opacity: 0.8;
 }
 
-/* -warning is tuned for the page background; the overlay is dark in both themes, so use the bright gruvbox orange. */
 .image-timer.urgent {
-    -fx-text-fill: #fe8019;
+    -fx-text-fill: -overlay-urgent;
 }
 
 .hud-meta {

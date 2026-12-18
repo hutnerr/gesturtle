@@ -1,0 +1,58 @@
+/*
+ * Catppuccin Latte theme: layered on style.css only (it is a light theme)
+ * and redefines every color token from style.css's .root block. Mauve is
+ * the accent, with Base as the text on it.
+ *
+ * Colors from Catppuccin (https://catppuccin.com).
+ * Copyright (c) 2021 Catppuccin, MIT License:
+ * https://github.com/catppuccin/catppuccin/blob/main/LICENSE
+ *
+ * A few values step off the palette for contrast on the light surfaces:
+ * tertiary text is Overlay 2 (Overlay 1 is too faint to read), the warning
+ * is a darkened Peach, and the image area borrows Mocha's Base, as the
+ * Gruvbox light theme keeps a dark backdrop behind pictures. The soft
+ * accent and danger fills are the accent blended onto Base.
+ */
+
+.root {
+    -bg-app:              #e6e9ef;
+    -bg-surface:          #eff1f5;
+    -bg-surface-alt:      #dce0e8;
+    -bg-surface-hover:    #e6e9ef;
+    -segment-selected-bg: #eff1f5;
+    -border-subtle:       #dce0e8;
+    -border-strong:       #ccd0da;
+    -text-primary:        #4c4f69;
+    -text-secondary:      #6c6f85;
+    -text-tertiary:       #7c7f93;
+    -accent:              #8839ef;
+    -accent-hover:        #7a2ee0;
+    -accent-pressed:      #6a22c8;
+    -accent-soft:         #e0d5f4;
+    -accent-soft-border:  #cbb1f3;
+    -accent-contrast:     #eff1f5;
+    -accent-text:         #8839ef;
+    -danger:              #d20f39;
+    -danger-hover:        #b50d31;
+    -danger-soft:         #ebcfd9;
+    -danger-soft-border:  #e6adbd;
+    -warning:             #c4520a;
+    -nav-bg:              #dce0e8;
+    -nav-text:            #6c6f85;
+    -nav-text-selected:   #4c4f69;
+    -nav-hover-bg:        #d0d5df;
+    -nav-selected-bg:     #eff1f5;
+    -image-area-bg:       #1e1e2e;
+    -overlay-bg:          rgba(30,30,46,0.75);
+    -overlay-text:        #eff1f5;
+    -overlay-favorite:    #df8e1d;
+    -overlay-urgent:      #fe640b;
+    -tag-red:             #d20f39;
+    -tag-orange:          #fe640b;
+    -tag-yellow:          #df8e1d;
+    -tag-green:           #40a02b;
+    -tag-aqua:            #179299;
+    -tag-blue:            #1e66f5;
+    -tag-purple:          #8839ef;
+    -tag-gray:            #7c7f93;
+}

@@ -1,0 +1,58 @@
+/*
+ * Dracula theme: layered on style.css and style-dark.css (it is a dark
+ * theme, so it keeps style-dark's dark-only rules) and redefines every
+ * color token from style.css's .root block.
+ *
+ * Colors from Dracula (https://draculatheme.com), the free theme, not
+ * Dracula PRO. Copyright (c) 2023 Dracula Theme, MIT License:
+ * https://github.com/dracula/dracula-theme/blob/master/LICENSE
+ *
+ * Dracula's spec has no surface ramp or blue beyond the ones used here, so
+ * the in-between surfaces come from its official editor themes (#21222c,
+ * #343746, #424450), the soft accent and danger fills are the accent blended
+ * onto the background, and the blue tag is a brightened Comment so a tag
+ * the user colored "blue" still reads as blue.
+ */
+
+.root {
+    -bg-app:              #21222c;
+    -bg-surface:          #282a36;
+    -bg-surface-alt:      #343746;
+    -bg-surface-hover:    #3a3c4e;
+    -segment-selected-bg: #44475a;
+    -border-subtle:       #3a3c4e;
+    -border-strong:       #44475a;
+    -text-primary:        #f8f8f2;
+    -text-secondary:      #c5c6d0;
+    -text-tertiary:       #8b93bd;
+    -accent:              #bd93f9;
+    -accent-hover:        #cbaafa;
+    -accent-pressed:      #a679f0;
+    -accent-soft:         #3e3a53;
+    -accent-soft-border:  #554a71;
+    -accent-contrast:     #282a36;
+    -accent-text:         #bd93f9;
+    -danger:              #ff5555;
+    -danger-hover:        #ff7676;
+    -danger-soft:         #48303b;
+    -danger-soft-border:  #69373f;
+    -warning:             #ffb86c;
+    -nav-bg:              #21222c;
+    -nav-text:            #c5c6d0;
+    -nav-text-selected:   #f8f8f2;
+    -nav-hover-bg:        #343746;
+    -nav-selected-bg:     #3a3c4e;
+    -image-area-bg:       #191a21;
+    -overlay-bg:          rgba(33,34,44,0.8);
+    -overlay-text:        #f8f8f2;
+    -overlay-favorite:    #f1fa8c;
+    -overlay-urgent:      #ffb86c;
+    -tag-red:             #ff5555;
+    -tag-orange:          #ffb86c;
+    -tag-yellow:          #f1fa8c;
+    -tag-green:           #50fa7b;
+    -tag-aqua:            #8be9fd;
+    -tag-blue:            #8b9cdb;
+    -tag-purple:          #bd93f9;
+    -tag-gray:            #8b93bd;
+}

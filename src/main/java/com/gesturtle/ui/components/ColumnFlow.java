@@ -100,6 +100,12 @@ public class ColumnFlow extends Pane {
         return getManagedChildren();
     }
 
+    /** How wide each column is when the content area (inside the padding) is this wide, for children that size themselves to it. */
+    public double columnWidth(double width) {
+        int columns = columnsFor(width);
+        return fixedWidth ? minColumnWidth : (width - hgap * (columns - 1)) / columns;
+    }
+
     private int columnsFor(double width) {
         int columns = (int) ((width + hgap) / (minColumnWidth + hgap));
         return Math.max(1, Math.min(maxColumns, columns));
@@ -110,7 +116,7 @@ public class ColumnFlow extends Pane {
         List<Node> children = managed();
         Insets in = getInsets();
         int columns = columnsFor(width);
-        double columnWidth = fixedWidth ? minColumnWidth : (width - hgap * (columns - 1)) / columns;
+        double columnWidth = columnWidth(width);
         double[] bottoms = new double[columns];
         // Children in the current run (between spanning ones), for columnsFirst.
         int runStart = 0;

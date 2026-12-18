@@ -5,7 +5,7 @@ import com.gesturtle.model.ImageRecord;
 
 /**
  * How image cards look wherever there's a grid of them (Gallery, Playlists,
- * Import, session review): square or as tall as their picture, and the
+ * Import, session review, Home's subject cards): square or as tall as their picture, and the
  * picture fitted with padding or cropped to fill. Each area keeps its own
  * (library settings keyed by area), set from that area's own toggles, since
  * a dense masonry Gallery and a tidy square import review want different
@@ -16,6 +16,7 @@ public record TileStyle(TileGrid.Layout layout, boolean fill) {
     public static final String PLAYLISTS = "playlists";
     public static final String IMPORT = "import";
     public static final String REVIEW = "review";
+    public static final String HOME = "home";
     /** Very tall or wide pictures are clamped, so one panorama or strip can't swallow a masonry column. */
     private static final double MIN_ASPECT = 0.4, MAX_ASPECT = 2.5;
 

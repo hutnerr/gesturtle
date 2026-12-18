@@ -21,11 +21,14 @@ import com.gesturtle.ui.common.PlainText;
 import com.gesturtle.ui.common.Refreshable;
 import com.gesturtle.ui.components.AppButton;
 import com.gesturtle.ui.components.Card;
+import com.gesturtle.ui.components.ColumnFlow;
 import com.gesturtle.ui.components.EmptyState;
 import com.gesturtle.ui.components.Icon;
 import com.gesturtle.ui.components.Page;
 import com.gesturtle.ui.components.SegmentedControl;
 import com.gesturtle.ui.components.Spacer;
+import com.gesturtle.ui.components.TileStyle;
+import com.gesturtle.ui.components.TileGrid;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
@@ -63,8 +66,8 @@ import java.util.function.Predicate;
 /**
  * The launcher screen: a "Resume" card when a session was cut short, a "Same
  * as last time" card, and one-click preset cards (pinned first, then
- * most-recently-used), then a quick picker for everything else: a subject
- * card, a time button, a count, and Start.
+ * most-recently-used), then a quick picker for everything else: a time
+ * button, a count, a subject card, and Start.
  *
  * The picker is the short way to a session that hasn't been saved as a
  * preset. The Practice form can do far more, but for the everyday "hands, one
@@ -73,6 +76,14 @@ import java.util.function.Predicate;
  * picture, and time and count are one row of buttons each. The
  * choice is spelled out next to Start before it runs, and it's remembered for
  * next time.
+ *
+ * The subject cards fill the width: as many columns as fit, sharing out the
+ * rest, instead of leaving a ragged gap after the last fixed-size tile. They
+ * take the same two display toggles as the Gallery (TileStyle, saved for Home
+ * on its own): masonry, where each picture keeps roughly its cover's shape
+ * (within limits, so a panorama doesn't make a sliver) and the columns pack
+ * the different heights, or every card the same shape; and the cover cropped
+ * to fill or shown whole.
  *
  * Which tags and playlists get a subject card is up to the user ("Choose
  * subjects…"); by default every one with pictures does. That choice, and the
@@ -85,8 +96,13 @@ public class HomeView extends Page implements Refreshable {
     private static final String HIDDEN_SUBJECTS_KEY = "home_hidden_subjects";
     /** subjectKey|seconds|count of the last session started from the picker, so Home opens on the same picks. */
     private static final String PICKS_KEY = "home_last_picks";
-    private static final double TILE_W = 168;
-    private static final double TILE_IMAGE_H = 118;
+    /** The narrowest a subject tile gets, border and padding included; columns share out the rest. */
+    private static final double TILE_MIN_W = 186;
+    /** Picture shape (width / height) for same-shape cards, and when the cover's is unknown or there is no cover. */
+    private static final double DEFAULT_ASPECT = 168.0 / 118.0;
+    /** How far a picture may follow its cover's shape: from a bit taller than square to a bit wider than 3:2. */
+    private static final double MIN_ASPECT = 0.72;
+    private static final double MAX_ASPECT = 1.6;
 
     /** Seconds per image; 0 is no timer. */
     private static final List<Integer> SPEEDS = List.of(30, 60, 120, 300, 600, 0);
@@ -123,6 +139,16 @@ public class HomeView extends Page implements Refreshable {
     private final AppButton startButton;
     private final HBox startBar;
     private HomeData data;
+    /** The subject cards' layout and fit; see the class doc. */
+    private TileStyle tileStyle;
+    private final SegmentedControl<TileGrid.Layout> layoutChoice = new SegmentedControl<TileGrid.Layout>()
+            .iconOption(TileGrid.Layout.SQUARE, "grid", "Cards all the same shape")
+            .iconOption(TileGrid.Layout.MASONRY, "masonry", "Cards shaped like their picture (masonry)");
+    private final SegmentedControl<Boolean> fillChoice = new SegmentedControl<Boolean>()
+            .iconOption(false, "fit", "Show the whole picture")
+            .iconOption(true, "fill", "Crop to fill the card");
+    /** The subject cards as last rendered, restyled in place when a toggle changes. */
+    private ColumnFlow subjectTiles;
     private final Consumer<Filter> onShowInGallery;
     private final Consumer<Integer> onOpenPlaylist;
 
@@ -140,6 +166,12 @@ public class HomeView extends Page implements Refreshable {
         AppButton chooseButton = AppButton.ghost("Choose subjects…", this::chooseSubjects).icon("sliders");
         chooseButton.setTooltip(new javafx.scene.control.Tooltip("Pick which tags and playlists appear under \"What do you want to draw?\""));
         setActions(chooseButton);
+        // Read on the FX thread, as the Gallery does: one small settings lookup, needed before the first render.
+        tileStyle = TileStyle.load(library.settings(), TileStyle.HOME);
+        layoutChoice.setValue(tileStyle.layout());
+        layoutChoice.onChange(v -> setTileStyle(tileStyle.withLayout(v)));
+        fillChoice.setValue(tileStyle.fill());
+        fillChoice.onChange(v -> setTileStyle(tileStyle.withFill(v)));
         column = setScrollingBody(false);
         column.setSpacing(28);
         // Room for a hover-lifted card at the edges.
@@ -306,9 +338,14 @@ public class HomeView extends Page implements Refreshable {
             return;
         }
 
-        FlowPane subjectTiles = new FlowPane(14, 14);
         subjectGroup.getToggles().clear();
-        for (Subject subject : data.subjects()) subjectTiles.getChildren().add(subjectTile(subject));
+        List<Node> tiles = new ArrayList<>();
+        for (Subject subject : data.subjects()) tiles.add(subjectTile(subject));
+        // Never more columns than tiles, so a short list spreads out instead of leaving empty columns.
+        ColumnFlow flow = new ColumnFlow(TILE_MIN_W, tiles.size(), tiles.toArray(Node[]::new)).gaps(14, 14);
+        // Each picture is sized to its column, since the tile's own pref size comes from the picture.
+        flow.widthProperty().addListener((o, was, width) -> fitTiles(flow));
+        subjectTiles = flow;
         selectWhere(subjectGroup, s -> ((Subject) s).key().equals(subjectKey));
         if (subjectGroup.getSelectedToggle() == null) subjectGroup.selectToggle(subjectGroup.getToggles().get(0));
 
@@ -316,7 +353,10 @@ public class HomeView extends Page implements Refreshable {
         FlowPane timing = new FlowPane(40, 24,
                 section("How long for each picture?", speedChoice),
                 section("How many pictures?", countChoice));
-        column.getChildren().addAll(section("What do you want to draw?", subjectTiles), timing);
+        HBox displayOptions = new HBox(8, layoutChoice, fillChoice);
+        displayOptions.setAlignment(Pos.CENTER_RIGHT);
+        // Time and count first: they're two quick clicks, and the subject cards below can run long.
+        column.getChildren().addAll(timing, section("What do you want to draw?", displayOptions, flow));
         updateSummary();
     }
 
@@ -350,32 +390,60 @@ public class HomeView extends Page implements Refreshable {
         return new VBox(14, heading, content);
     }
 
-    private ToggleButton subjectTile(Subject subject) {
-        StackPane picture = new StackPane();
-        picture.getStyleClass().add("subject-tile-picture");
-        picture.setPrefSize(TILE_W, TILE_IMAGE_H);
-        picture.setMinSize(TILE_W, TILE_IMAGE_H);
-        picture.setMaxSize(TILE_W, TILE_IMAGE_H);
-        Image thumb = subject.cover() == null ? null : library.thumbnails().load(library.ref(), subject.cover());
-        if (thumb != null) {
-            picture.getChildren().add(coverView(thumb, TILE_W, TILE_IMAGE_H));
-        } else {
-            picture.getChildren().add(new Icon(subject.playlistId() != null ? "queue" : "gallery", 28));
+    /** A section whose heading row also holds controls for it, at the right. */
+    private static Node section(String title, Node controls, Node content) {
+        Label heading = new Label(title);
+        heading.getStyleClass().add("home-section-title");
+        HBox headingRow = new HBox(12, heading, new Spacer(), controls);
+        headingRow.setAlignment(Pos.CENTER_LEFT);
+        return new VBox(14, headingRow, content);
+    }
+
+    private void setTileStyle(TileStyle style) {
+        if (style.equals(tileStyle)) return;
+        tileStyle = style;
+        AsyncTask.runDb(() -> style.save(library.settings(), TileStyle.HOME), () -> { },
+                err -> { /* Only a display preference; AsyncTask logs it. */ });
+        if (subjectTiles == null) return;
+        for (Node node : subjectTiles.getChildren()) {
+            if (node.getProperties().get(TilePicture.class) instanceof TilePicture picture) picture.setStyle(style);
         }
-        Rectangle clip = new Rectangle(TILE_W, TILE_IMAGE_H);
-        clip.setArcWidth(com.gesturtle.ui.components.Radius.arc(com.gesturtle.ui.components.Radius.INNER));
-        clip.setArcHeight(com.gesturtle.ui.components.Radius.arc(com.gesturtle.ui.components.Radius.INNER));
-        picture.setClip(clip);
+        fitTiles(subjectTiles);
+    }
+
+    /** Sizes every tile's picture to the column width the flow will give it. */
+    private static void fitTiles(ColumnFlow flow) {
+        Insets in = flow.getInsets();
+        double columnWidth = flow.columnWidth(flow.getWidth() - in.getLeft() - in.getRight());
+        for (Node node : flow.getChildren()) {
+            if (node instanceof ToggleButton tile && tile.getProperties().get(TilePicture.class) instanceof TilePicture picture) {
+                Insets tileIn = tile.getInsets();
+                picture.fit(Math.floor(columnWidth - tileIn.getLeft() - tileIn.getRight()));
+            }
+        }
+    }
+
+    private ToggleButton subjectTile(Subject subject) {
+        Image thumb = subject.cover() == null ? null : library.thumbnails().load(library.ref(), subject.cover());
+        double aspect = thumb == null || subject.cover().width() <= 0 || subject.cover().height() <= 0
+                ? DEFAULT_ASPECT
+                : Math.max(MIN_ASPECT, Math.min(MAX_ASPECT, subject.cover().width() / (double) subject.cover().height()));
+        TilePicture picture = new TilePicture(thumb, aspect, tileStyle,
+                thumb == null ? new Icon(subject.playlistId() != null ? "queue" : "gallery", 28) : null);
 
         Label name = new Label(subject.name());
         name.getStyleClass().add("subject-tile-name");
-        name.setMaxWidth(TILE_W);
+        name.maxWidthProperty().bind(picture.prefWidthProperty());
         Label count = new Label(subject.playlistId() != null
                 ? "Playlist · " + PlainText.count(subject.count(), "image")
                 : PlainText.count(subject.count(), "image"));
         count.getStyleClass().add("subject-tile-count");
 
         ToggleButton tile = tile(new VBox(8, picture, new VBox(1, name, count)), subject);
+        tile.getProperties().put(TilePicture.class, picture);
+        // Its pref width follows the picture, which follows the column; a min width from that would stop the
+        // flow (and the page) from ever getting narrower again.
+        tile.setMinWidth(0);
         tile.setToggleGroup(subjectGroup);
         tile.setContextMenu(subjectMenu(subject));
         return tile;
@@ -423,27 +491,76 @@ public class HomeView extends Page implements Refreshable {
         return tile;
     }
 
-    /** Center-crops the thumbnail to fill the tile, once its size is known (it decodes in the background). */
-    private static ImageView coverView(Image image, double width, double height) {
-        ImageView view = new ImageView(image);
-        view.setFitWidth(width);
-        view.setFitHeight(height);
-        Runnable crop = () -> {
+    /**
+     * A subject tile's picture, resized to its column by {@link #fitTiles}. In masonry its shape is the cover's,
+     * clamped to the aspect limits; otherwise every picture has the same shape. Filled, the thumbnail is
+     * center-cropped to that shape; fitted, it is shown whole on the picture's background.
+     */
+    private static final class TilePicture extends StackPane {
+        /** The cover's own shape, already clamped. */
+        private final double coverAspect;
+        private final ImageView view;
+        private final Rectangle clip = new Rectangle();
+        private double aspect;
+        private boolean fill;
+        private double width = TILE_MIN_W - 18;
+
+        TilePicture(Image image, double coverAspect, TileStyle style, Node placeholder) {
+            this.coverAspect = coverAspect;
+            getStyleClass().add("subject-tile-picture");
+            double arc = com.gesturtle.ui.components.Radius.arc(com.gesturtle.ui.components.Radius.INNER);
+            clip.setArcWidth(arc);
+            clip.setArcHeight(arc);
+            setClip(clip);
+            view = image == null ? null : new ImageView(image);
+            if (view != null) {
+                view.setSmooth(true);
+                getChildren().add(view);
+                // The thumbnail may still be decoding in the background; crop once its size is known.
+                image.widthProperty().addListener((o, a, b) -> crop());
+            }
+            if (placeholder != null) getChildren().add(placeholder);
+            setStyle(style);
+        }
+
+        void setStyle(TileStyle style) {
+            aspect = style.layout() == TileGrid.Layout.MASONRY ? coverAspect : DEFAULT_ASPECT;
+            fill = style.fill();
+            if (view != null) view.setPreserveRatio(!fill);
+            crop();
+            fit(width);
+        }
+
+        void fit(double newWidth) {
+            width = newWidth;
+            double height = Math.round(width / aspect);
+            setPrefSize(width, height);
+            setMinSize(width, height);
+            setMaxSize(width, height);
+            clip.setWidth(width);
+            clip.setHeight(height);
+            if (view != null) {
+                view.setFitWidth(width);
+                view.setFitHeight(height);
+            }
+        }
+
+        /** Filled: center-crops the thumbnail to this picture's shape. Fitted: the whole thumbnail. */
+        private void crop() {
+            if (view == null) return;
+            Image image = view.getImage();
             double w = image.getWidth();
             double h = image.getHeight();
-            if (w <= 0 || h <= 0) return;
-            double target = width / height;
-            if (w / h > target) {
-                double cw = h * target;
+            if (!fill || w <= 0 || h <= 0) {
+                view.setViewport(null);
+            } else if (w / h > aspect) {
+                double cw = h * aspect;
                 view.setViewport(new Rectangle2D((w - cw) / 2, 0, cw, h));
             } else {
-                double ch = w / target;
+                double ch = w / aspect;
                 view.setViewport(new Rectangle2D(0, (h - ch) / 2, w, ch));
             }
-        };
-        image.widthProperty().addListener((o, a, b) -> crop.run());
-        crop.run();
-        return view;
+        }
     }
 
     private Subject selectedSubject() {

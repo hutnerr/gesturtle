@@ -1,0 +1,56 @@
+/*
+ * Catppuccin Mocha theme: layered on style.css and style-dark.css (it is a
+ * dark theme, so it keeps style-dark's dark-only rules) and redefines every
+ * color token from style.css's .root block. Mauve is the accent.
+ *
+ * Colors from Catppuccin (https://catppuccin.com).
+ * Copyright (c) 2021 Catppuccin, MIT License:
+ * https://github.com/catppuccin/catppuccin/blob/main/LICENSE
+ *
+ * The one off-palette surface (#2a2b3c, between Base and Surface 0) keeps
+ * the alt/hover steps as close as Gruvbox's; the soft accent and danger
+ * fills are the accent blended onto Base.
+ */
+
+.root {
+    -bg-app:              #181825;
+    -bg-surface:          #1e1e2e;
+    -bg-surface-alt:      #2a2b3c;
+    -bg-surface-hover:    #313244;
+    -segment-selected-bg: #45475a;
+    -border-subtle:       #313244;
+    -border-strong:       #45475a;
+    -text-primary:        #cdd6f4;
+    -text-secondary:      #a6adc8;
+    -text-tertiary:       #7f849c;
+    -accent:              #cba6f7;
+    -accent-hover:        #d6b9f9;
+    -accent-pressed:      #b48ae8;
+    -accent-soft:         #38324c;
+    -accent-soft-border:  #52476a;
+    -accent-contrast:     #11111b;
+    -accent-text:         #cba6f7;
+    -danger:              #f38ba8;
+    -danger-hover:        #f5a3ba;
+    -danger-soft:         #3e2e40;
+    -danger-soft-border:  #5e3f53;
+    -warning:             #fab387;
+    -nav-bg:              #181825;
+    -nav-text:            #a6adc8;
+    -nav-text-selected:   #cdd6f4;
+    -nav-hover-bg:        #2a2b3c;
+    -nav-selected-bg:     #313244;
+    -image-area-bg:       #11111b;
+    -overlay-bg:          rgba(24,24,37,0.8);
+    -overlay-text:        #cdd6f4;
+    -overlay-favorite:    #f9e2af;
+    -overlay-urgent:      #fab387;
+    -tag-red:             #f38ba8;
+    -tag-orange:          #fab387;
+    -tag-yellow:          #f9e2af;
+    -tag-green:           #a6e3a1;
+    -tag-aqua:            #94e2d5;
+    -tag-blue:            #89b4fa;
+    -tag-purple:          #cba6f7;
+    -tag-gray:            #9399b2;
+}

@@ -1,0 +1,62 @@
+/*
+ * Nord theme: layered on style.css and style-dark.css (it is a dark theme,
+ * so it keeps style-dark's dark-only rules) and redefines every color token
+ * from style.css's .root block. Frost (nord8) is the accent: a cool blue
+ * that sets it apart from Gruvbox's yellow and the purple of Catppuccin and
+ * Dracula.
+ *
+ * Colors from Nord (https://www.nordtheme.com).
+ * Copyright (c) 2016-present Sven Greb <development@svengreb.de>
+ * (https://www.svengreb.de), MIT License:
+ * https://github.com/nordtheme/nord/blob/develop/license
+ *
+ * Nord's sixteen colors have nothing darker than Polar Night's nord0 and only
+ * three close snow whites, so a few values step off the palette: the app and
+ * nav backgrounds and the image area are darkened nord0, secondary and
+ * tertiary text are dimmed Snow Storm (also the gray tag), and the soft accent
+ * and danger fills are the accent blended onto nord0. Nord's guidelines allow
+ * its colors to be used in a modified form.
+ */
+
+.root {
+    -bg-app:              #272c36;
+    -bg-surface:          #2e3440;
+    -bg-surface-alt:      #3b4252;
+    -bg-surface-hover:    #434c5e;
+    -segment-selected-bg: #4c566a;
+    -border-subtle:       #3b4252;
+    -border-strong:       #4c566a;
+    -text-primary:        #e5e9f0;
+    -text-secondary:      #c2cad8;
+    -text-tertiary:       #8f9bb3;
+    -accent:              #88c0d0;
+    -accent-hover:        #9ccbd9;
+    -accent-pressed:      #72aec0;
+    -accent-soft:         #3c4956;
+    -accent-soft-border:  #495e6b;
+    -accent-contrast:     #2e3440;
+    -accent-text:         #88c0d0;
+    -danger:              #bf616a;
+    -danger-hover:        #cc7880;
+    -danger-soft:         #443b46;
+    -danger-soft-border:  #59424c;
+    -warning:             #d08770;
+    -nav-bg:              #272c36;
+    -nav-text:            #c2cad8;
+    -nav-text-selected:   #e5e9f0;
+    -nav-hover-bg:        #3b4252;
+    -nav-selected-bg:     #434c5e;
+    -image-area-bg:       #21252e;
+    -overlay-bg:          rgba(39,44,54,0.8);
+    -overlay-text:        #eceff4;
+    -overlay-favorite:    #ebcb8b;
+    -overlay-urgent:      #d08770;
+    -tag-red:             #bf616a;
+    -tag-orange:          #d08770;
+    -tag-yellow:          #ebcb8b;
+    -tag-green:           #a3be8c;
+    -tag-aqua:            #8fbcbb;
+    -tag-blue:            #81a1c1;
+    -tag-purple:          #b48ead;
+    -tag-gray:            #8f9bb3;
+}

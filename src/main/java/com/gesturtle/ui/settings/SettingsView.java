@@ -23,9 +23,11 @@ import com.gesturtle.ui.components.Page;
 import com.gesturtle.ui.components.SegmentedControl;
 import com.gesturtle.ui.components.Topography;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
@@ -36,6 +38,7 @@ import javafx.scene.layout.HBox;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 
 import java.awt.Desktop;
 import java.io.File;
@@ -97,12 +100,23 @@ public class SettingsView extends Page {
     }
 
     private Card buildThemeSection(LibraryService library, ConfigStore configStore, AppConfig config, Stage stage) {
-        SegmentedControl<String> themeChoice = new SegmentedControl<String>()
-                .option(Theme.LIGHT, "Light")
-                .option(Theme.DARK, "Dark");
-        themeChoice.setValue(Theme.LIGHT.equals(config.theme) ? Theme.LIGHT : Theme.DARK);
-        themeChoice.onChange(theme -> {
-            config.theme = theme;
+        // A drop-down rather than a SegmentedControl: the names don't fit on one row.
+        ComboBox<Theme.Option> themeChoice = new ComboBox<>(FXCollections.observableArrayList(Theme.ALL));
+        themeChoice.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Theme.Option option) {
+                return option == null ? "" : option.label();
+            }
+
+            @Override
+            public Theme.Option fromString(String label) {
+                return null;
+            }
+        });
+        themeChoice.setValue(Theme.find(config.theme));
+        themeChoice.valueProperty().addListener((o, was, theme) -> {
+            if (theme == null) return;
+            config.theme = theme.id();
             configStore.save(config);
             if (stage.getScene() != null) Theme.apply(stage.getScene(), config.theme);
         });

@@ -10,7 +10,7 @@ public class AppConfig {
     public List<String> recentLibraries = new ArrayList<>();
     public double windowWidth = 1360;
     public double windowHeight = 880;
-    /** "dark" (default) or "light"; see com.gesturtle.ui.common.Theme. */
+    /** A theme id from com.gesturtle.ui.common.Theme.ALL; "dark" (Gruvbox Dark) is the default. */
     public String theme = "dark";
     /** Leave files already in the library, or repeated within the batch, out of the import staging table. */
     public boolean skipDuplicatesOnImport = false;
